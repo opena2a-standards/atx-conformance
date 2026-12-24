@@ -19,27 +19,27 @@
   ],
   "inputTrees": {
     "cmd/atx-verify": "c8ffff9df3b35bfd6e34a7e29987da1020d44269",
-    "interop": "115789d5372ddbe6ff1cabfb0fcbd175fbee6e82",
-    "verifiers/go/verifier": "72b9a14e491f7954b3a827c7dd6edbad75c11dcf",
+    "interop": "9b99bd966a1cddc80e48d820489a990c3b699ee8",
+    "verifiers/go/verifier": "c1edb56a6b29cf1801823aa6d87a569288534488",
     "go.mod": "667011a74ec65d88b16a2c7093b6e62bb4b97690",
     "go.sum": "436e141fa3870ee84f73fe087c3929df8948c07c",
     "answerkey.go": "f4f0311bb0e2a6ec5d350ce6ff8cec730245eed8",
-    "conformance.json": "9d97c9420c2adde4acc3c6fd6b5c87bd6d8cf825",
-    "MANIFEST.sha256": "bd5f3f434a8c48dff799e65de7d82519fdd29ca3",
+    "conformance.json": "bc5113750c4fcd78bd881e8a0e67598aa094c30f",
+    "MANIFEST.sha256": "8f9d8f11d364aa04c9ebb3b8b702cca68024db6e",
     "fixtures.go": "6b2be479eaa48b5d81d87df1840e6bd0de4238c9",
-    "fixtures": "f6f60b322f8f37cde90a2d398465bb0896643968"
+    "fixtures": "843af6b3a02683466162c37639dd11ee41a935ad"
   },
   "inputsUncommitted": [],
-  "ranAtUtc": "2026-12-24T17:58:42Z",
+  "ranAtUtc": "2026-12-24T22:42:45Z",
   "exitCode": 0,
   "stderrLines": 0,
-  "summary": "summary: 58 pass, 0 fail (58 fixtures)",
+  "summary": "summary: 59 pass, 0 fail (59 fixtures)",
   "outputs": {
     "capture": {
       "path": "docs/captures/go-verifier.txt",
-      "sha256": "a44dbbd392e11dbafb5a7437ede9a42cf82ea7efe9dd15d3ed9fdb053496cc55",
-      "bytes": 14851,
-      "lines": 208
+      "sha256": "9e377d8c2a096084880ad41125f8a860094d78d65d074f208356ab676764467e",
+      "bytes": 15083,
+      "lines": 213
     }
   }
 }
