@@ -80,7 +80,11 @@ sentence below:
    `verifiers/go/verifier/verify.go` must be the same pinned link. The top-level
    `spec.ref` of
    `conformance.json` is written from that link, so the staleness check holds
-   it to the pin; the prose of `notCovered[].item` is not checked. Headings
+   it to the pin. That script does not read the prose of `notCovered[].item`;
+   [`scripts/test_not_covered_sections.py`](../scripts/test_not_covered_sections.py),
+   run with the Python unit tests, holds each section number an item names
+   to a heading of the vendored copy, unless the item says `core.md` has no
+   such section. Headings
    are read from the copy vendored at `schemas/vendor/atx-spec/core.md` from
    the same pinned atx-spec ref as the schema. That copy must carry the
    SHA-256 of `core.md` at that ref, and the ref recorded with it must be the

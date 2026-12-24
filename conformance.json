@@ -49,8 +49,8 @@
       "reason": "no fixture models a monitor and the conformance verifiers do not consult a log"
     },
     {
-      "item": "Resource attestation statements: the statement form, its signing projection, validity, revocation and acceptance rules, and the subject result (ATX core.md section 1.6)",
-      "reason": "no fixture is a resource attestation statement, and the fixture format has no member that carries one"
+      "item": "Resource attestation statements (ATX core.md has no section 1.6 and states no requirement on them)",
+      "reason": "no fixture is a resource attestation statement, and the fixture format has no member that carries one; core.md at the pinned atx-spec commit has no section 1.6, the section this entry cited for them, and states no requirement on resource attestation statements, so the entry names no requirement of core.md that the suite leaves unexercised; it stays, naming the number, because the Coverage paragraph of core.md on the atx-spec main branch names section 1.6 as the section this list cites and says the document has none, and this list and that paragraph drop the number together"
     }
   ],
   "requirements": [

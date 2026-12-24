@@ -118,10 +118,20 @@ and stability" says they should not.
   page to `go.mod` and the lock, and the reference verifiers' sources to
   importing no network package. No fixture, verifier or module dependency
   changed.
-- `conformance.json` lists the resource attestation statements of ATX
-  `core.md` §1.6 under `notCovered`, generated from the new entry in
+- `conformance.json` lists resource attestation statements under
+  `notCovered`, generated from the new entry in
   `scripts/conformance_profile.py`: no fixture is a resource attestation
-  statement, and the fixture format has no member that carries one.
+  statement, and the fixture format has no member that carries one. The
+  entry first cited them as ATX `core.md` §1.6. `core.md` at the pinned
+  atx-spec commit has no §1.6 and states no requirement on them, so the
+  entry now says that instead of citing the section (#392). It stays,
+  naming the number, because the Coverage paragraph of `core.md` on the
+  atx-spec main branch names §1.6 as the section this list cites, and the
+  family's spec-drift check holds the section numbers of the two equal;
+  the list and that paragraph drop the number together.
+  `scripts/test_not_covered_sections.py` holds each section number a
+  `notCovered` item names to a heading of the vendored `core.md`, unless
+  the item says `core.md` has no such section.
 - `atx-verify --verifier "<command>"` and `atx-verify --verifier-url <url>`
   send each embedded fixture to an outside verifier and compare its
   verdicts with the answer key in `conformance.json`; `--report <dir>` writes
