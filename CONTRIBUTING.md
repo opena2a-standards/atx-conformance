@@ -76,7 +76,7 @@ scripts/*.py                     CI gates: README counts, spec references, schem
 scripts/check_fixture_immutability.py
                                  each fixture's atx, verifierState and expected
                                  members against the merge base with origin/main
-                                 (run by hand)
+                                 (CI gate, run with full history)
 scripts/check_sibling_rows.py    sibling-repositories table against the sibling
                                  repositories (network, run by hand)
 scripts/capture_go_verifier.py   runs the README's Go command from the tree and

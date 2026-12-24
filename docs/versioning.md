@@ -42,7 +42,9 @@ new name. The versions it is pinned to are in
   [`scripts/check_fixture_immutability.py`](../scripts/check_fixture_immutability.py)
   compares the `atx`, `verifierState` and `expected` members of every
   fixture name with the merge base of `HEAD` and `origin/main`, and fails
-  when one of them changed. The rule was broken once, in e2f9dc4 (#26);
+  when one of them changed. `.github/workflows/conformance.yml` runs it on
+  every pull request and every push to `main`, from a clone with full
+  history. The rule was broken once, in e2f9dc4 (#26);
   [`CHANGELOG.md`](../CHANGELOG.md) lists the 22 fixtures that commit changed
   under their existing names.
 - A fixture's `description`, its `requirement` and its `spec` citation

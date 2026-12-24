@@ -41,6 +41,14 @@ and stability" says they should not.
   `scripts/test_threshold_pair.py` holds the pair and the `notCovered`
   entry to each other and runs both reference verifiers on the pair.
 
+- `.github/workflows/conformance.yml` runs
+  `scripts/check_fixture_immutability.py --self-test` and then
+  `scripts/check_fixture_immutability.py`, before the fixture byte-pin, and
+  its checkout fetches full history (`fetch-depth: 0`) so the merge base of
+  `HEAD` and `origin/main`, or on a push to `main` the parent of `HEAD`, is
+  in the clone. A pull request that changes the `atx`, `verifierState` or
+  `expected` member of an existing fixture name now fails CI, where the
+  check was run by hand (#153). No fixture changes.
 - `python3 scripts/kit/test/test_kit.py --offline` measures on macOS and on
   Linux, on the commit checked out, whether the reference verifiers run
   with the network denied, as `docs/network.md` says they do. It denies the

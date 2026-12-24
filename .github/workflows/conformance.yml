@@ -24,6 +24,9 @@ jobs:
       # history (first_module_commit, nested_module_dirs, latest_run_failures),
       # which needs the full clone: the default shallow checkout makes all
       # three read None and the run only notes that they were skipped.
+      # Full history: the fixture immutability check compares the tree with
+      # the merge base of HEAD and origin/main (on a push to main, HEAD's
+      # parent), which a depth-1 clone does not hold.
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -104,6 +107,15 @@ jobs:
 
       - name: No other codebase is named in the generated artifacts
         run: python3 scripts/check_no_implementation_status.py
+
+      # docs/versioning.md: an existing fixture name keeps its atx,
+      # verifierState and expected members. Ordered before the byte-pin, which
+      # regenerates fixtures/, so the committed bytes are what is compared.
+      - name: Fixture immutability check proves itself non-vacuous
+        run: python3 scripts/check_fixture_immutability.py --self-test
+
+      - name: Existing fixtures keep their atx, verifierState and expected
+        run: python3 scripts/check_fixture_immutability.py
 
       - name: Fixture byte-pin (generator determinism)
         working-directory: scripts/generate-fixtures
