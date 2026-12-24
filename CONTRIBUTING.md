@@ -118,4 +118,9 @@ scripts/test_threshold_pair.py   CI gate: a requiredSignatures threshold its
                                  not (REJECT), the notCovered entry for
                                  section 3.1 step 8, and both reference
                                  verifiers' output on the pair
+scripts/test_not_covered_sections.py
+                                 CI gate: each core.md section number a
+                                 notCovered item names is a heading of the
+                                 vendored core.md, unless the item says
+                                 core.md has no such section
 ```
