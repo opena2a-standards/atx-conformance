@@ -652,6 +652,23 @@ func main() {
 		requiredLevel3VerifierState.PublicKeys...),
 		primaryKeyUnderPartnerDID)
 
+	// mldsaRef is the ML-DSA-65 public key as a verifier state publishes it,
+	// and withMLDSAKey a verifier state additionally publishing it. A v1.1
+	// credential declares an ML-DSA-65 entry (core.md section 1.3 step 5,
+	// required suites), so every v1.1 fixture that reaches the end of step 5
+	// carries one, made by signMLDSAV11 over the JCS(TBS) its Ed25519
+	// signatures cover, under the primary authority's ML-DSA-65 keyId.
+	mldsaRef := KeypairRef{Role: mldsa.Role, Path: "vectors/mldsa65-seed.json", Algorithm: mldsa.Algorithm, PublicKeyHex: mldsa.PublicKeyHex, KeyID: mldsa.KeyID}
+	withMLDSAKey := func(vs VerifierState) VerifierState {
+		vs.PublicKeys = append(append([]KeypairRef{}, vs.PublicKeys...), mldsaRef)
+		return vs
+	}
+	signMLDSAV11 := func(atx ATX) ATCSignature {
+		pq, _ := signMLDSA65(mldsa.SeedHex, canonicalPayloadV11(&atx))
+		pq.KeyID = mldsa.KeyID
+		return pq
+	}
+
 	// newTwoAuthorityV11ATX is the credential the step 7 fixtures share,
 	// differing only in their signatures: the v1.1 baseline at trustLevel 3
 	// (below 4, so the §7 rule 4 root cosignature is not in play) with a signed,
@@ -816,7 +833,7 @@ func main() {
 			// which §1.3 step 7 counts once. The credential, signatures,
 			// verifier state and expected outcome are unchanged.
 			return wrap("atx-v1/threshold-2of3-cosignature",
-				"An ATX v1.0 credential at trustLevel 4 signed by all three keys of one authority's threshold key set: did:opena2a:authority:opena2a.org#key-1 (primary) plus #key-2 and #key-3 (cosigners). All three signatures are Ed25519 over the same canonical payload, and every declared signature MUST verify. The verifier state sets no required trust level. Verifier MUST ACCEPT. The three keys belong to one authority, so the distinct signer-authority count of atx-spec core.md §1.3 step 7 counts them once; fixtures/v1_1-one-authority-threshold-keys.json signs with the same three keys at a required trust level of 3, where the verifier MUST REJECT.",
+				"An ATX v1.0 credential at trustLevel 4 signed by all three keys of one authority's threshold key set: did:opena2a:authority:opena2a.org#key-1 (primary) plus #key-2 and #key-3 (cosigners). All three signatures are Ed25519 over the same canonical payload, and every declared signature MUST verify. The verifier state sets no required trust level. Verifier MUST ACCEPT. The three keys belong to one authority, so the distinct signer-authority count of atx-spec core.md §1.3 step 7 counts them once; fixtures/v1_1-one-authority-threshold-keys-hybrid.json signs with the same three keys at a required trust level of 3, where the verifier MUST REJECT.",
 				[]KeypairRef{
 					keypairRefFor(primary, "vectors/issuer-primary.json"),
 					keypairRefFor(cos1, "vectors/issuer-cosigner-1.json"),
@@ -937,17 +954,30 @@ func main() {
 				atx)
 		}},
 		// ---- ATX v1.1 fixtures (additive; sign JCS(TBS), atx-spec §1.3a.2) ----
-		{"fixtures/v1_1-baseline-valid.json", func() Fixture {
+		{"fixtures/v1_1-ed25519-only.json", func() Fixture {
+			// The missing-post-quantum control. The hybrid baseline with the
+			// ML-DSA-65 entry removed, so the credential carries one Ed25519
+			// signature that verifies. signatures is outside the signed
+			// bytes, so anyone relaying a hybrid credential can delete the
+			// entry. core.md section 1.3 step 5 (required suites) and section
+			// 13 (Cryptographic agility) reject a 1.1 credential that
+			// declares no ML-DSA-65 entry. A verifier that checks only that
+			// every declared signature verifies wrongly ACCEPTs. Until this
+			// fixture the credential shipped as v1_1-baseline-valid, pinned
+			// ACCEPT.
 			atx := newBaselineV11ATX()
 			atx.Signatures = []ATCSignature{signV11WithKey(primary, atx)}
-			return wrap("atx-v1_1/baseline-valid",
-				"A baseline ATX v1.1 credential. The single Ed25519 signature covers JCS(TBS) per atx-spec core.md §1.3a.2, so capabilities, scanSummary, issuerChain, publisher, and behavioralProfile are integrity-protected. Verifier MUST ACCEPT. The canonical bytes equal the jcs-vectors baseline vector.",
-				[]KeypairRef{keypairRefFor(primary, "vectors/issuer-primary.json")},
-				defaultVerifierState,
-				ExpectedOutcome{VerifyResult: "ACCEPT"},
+			return wrap("atx-v1_1/ed25519-only",
+				"The v1_1-baseline-valid-hybrid credential with its ML-DSA-65 signature entry deleted: an ATX v1.1 credential carrying a single Ed25519 signature that verifies over JCS(TBS), and no ML-DSA-65 signature, under the verifier state of v1_1-baseline-valid-hybrid, which holds the ML-DSA-65 key. The signatures array is outside the signed bytes, so deleting an entry breaks no signature. The spec requires a credential whose atcVersion is 1.1 to declare an ML-DSA-65 entry, whether or not every entry it does declare verifies, so the verifier MUST REJECT with a signature-validation reason. A verifier that checks only that every declared signature verifies wrongly ACCEPTs, and a relay could then strip the post-quantum signature from any hybrid credential.",
+				[]KeypairRef{
+					keypairRefFor(primary, "vectors/issuer-primary.json"),
+					mldsaRef,
+				},
+				hybridVerifierState,
+				ExpectedOutcome{VerifyResult: "REJECT", RejectCategory: "SIGNATURE_INVALID", ReasonContains: "ML-DSA-65"},
 				atx)
 		}},
-		{"fixtures/v1_1-no-transparency-log-index.json", func() Fixture {
+		{"fixtures/v1_1-no-transparency-log-index-hybrid.json", func() Fixture {
 			// The optionality control. atx-spec §1.1 makes transparencyLogIndex
 			// optional: it is the log-assigned index of the issuance entry, set
 			// after signing and outside both signing forms, and a verifier MUST
@@ -956,11 +986,11 @@ func main() {
 			// field passes the whole suite unchanged.
 			atx := newBaselineV11ATX()
 			atx.TransparencyLogIndex = nil
-			atx.Signatures = []ATCSignature{signV11WithKey(primary, atx)}
-			return wrap("atx-v1_1/no-transparency-log-index",
-				"An ATX v1.1 credential that omits the optional transparencyLogIndex. The field is assigned by the log after signing and is outside JCS(TBS), so its absence changes no canonical bytes and no signature; this credential's JCS(TBS) is byte-identical to the v1.1 baseline's. Verifier MUST ACCEPT. A verifier that requires the field, or that reads its presence as evidence of transparency-log inclusion, wrongly REJECTs.",
-				[]KeypairRef{keypairRefFor(primary, "vectors/issuer-primary.json")},
-				defaultVerifierState,
+			atx.Signatures = []ATCSignature{signV11WithKey(primary, atx), signMLDSAV11(atx)}
+			return wrap("atx-v1_1/no-transparency-log-index-hybrid",
+				"An ATX v1.1 credential that omits the optional transparencyLogIndex. The field is assigned by the log after signing and is outside JCS(TBS), so its absence changes no canonical bytes and no signature; this credential's JCS(TBS) is byte-identical to the v1.1 baseline's, and it carries the Ed25519 and ML-DSA-65 signatures of v1_1-baseline-valid-hybrid. Verifier MUST ACCEPT. A verifier that requires the field, or that reads its presence as evidence of transparency-log inclusion, wrongly REJECTs.",
+				[]KeypairRef{keypairRefFor(primary, "vectors/issuer-primary.json"), mldsaRef},
+				hybridVerifierState,
 				ExpectedOutcome{VerifyResult: "ACCEPT"},
 				atx)
 		}},
@@ -1225,18 +1255,18 @@ func main() {
 				ExpectedOutcome{VerifyResult: "REJECT", RejectCategory: "SIGNATURE_INVALID", ReasonContains: "signature"},
 				atx)
 		}},
-		{"fixtures/v1_1-declared-purpose-valid.json", func() Fixture {
+		{"fixtures/v1_1-declared-purpose-valid-hybrid.json", func() Fixture {
 			// PRESENT-CASE: a credential that actually CARRIES a declaredPurpose
-			// (atx-spec §1.5). The purpose object is part of JCS(TBS), so the single
-			// Ed25519 signature covers it; the verifier reprojects the same bytes and
+			// (atx-spec §1.5). The purpose object is part of JCS(TBS), so the Ed25519
+			// and ML-DSA-65 signatures cover it; the verifier reprojects the same bytes and
 			// MUST ACCEPT. Exercises the presence-based member end-to-end.
 			atx := newBaselineV11ATX()
 			atx.DeclaredPurpose = json.RawMessage(presentDeclaredPurpose)
-			atx.Signatures = []ATCSignature{signV11WithKey(primary, atx)}
-			return wrap("atx-v1_1/declared-purpose-valid",
-				"A baseline ATX v1.1 credential carrying a populated declaredPurpose (atx-spec §1.5): vocabVersion, statement, category, taskScopes, capabilityJustification, autonomy, dataScopes, egressScopes. declaredPurpose is the one presence-based TBS member (§1.3a.2 rule 5); when present it is signed as part of JCS(TBS). Verifier MUST ACCEPT. Canonical bytes equal the jcs-vectors 08-declared-purpose vector.",
-				[]KeypairRef{keypairRefFor(primary, "vectors/issuer-primary.json")},
-				defaultVerifierState,
+			atx.Signatures = []ATCSignature{signV11WithKey(primary, atx), signMLDSAV11(atx)}
+			return wrap("atx-v1_1/declared-purpose-valid-hybrid",
+				"A baseline ATX v1.1 credential carrying a populated declaredPurpose (atx-spec §1.5): vocabVersion, statement, category, taskScopes, capabilityJustification, autonomy, dataScopes, egressScopes. declaredPurpose is the one presence-based TBS member (§1.3a.2 rule 5); when present it is signed as part of JCS(TBS), here under an Ed25519 signature and an ML-DSA-65 signature over the same bytes. Verifier MUST ACCEPT. Canonical bytes equal the jcs-vectors 08-declared-purpose vector.",
+				[]KeypairRef{keypairRefFor(primary, "vectors/issuer-primary.json"), mldsaRef},
+				hybridVerifierState,
 				ExpectedOutcome{VerifyResult: "ACCEPT"},
 				atx)
 		}},
@@ -1329,7 +1359,7 @@ func main() {
 				atx)
 		}},
 		// ---- degenerate declaredPurpose pins (issue #11, §1.3a.2 rule 5) ----
-		{"fixtures/v1_1-declared-purpose-empty-whitespace.json", func() Fixture {
+		{"fixtures/v1_1-declared-purpose-empty-whitespace-hybrid.json", func() Fixture {
 			// MALLEABILITY, PINNED BENIGN. Sign WITHOUT declaredPurpose, then
 			// append a whitespace-empty object AFTER signing (the postWrite
 			// transform keeps the interior space in the file bytes, which
@@ -1338,12 +1368,12 @@ func main() {
 			// absent and omitted from the TBS, so the recomputed canonical
 			// bytes still match. Verifier MUST ACCEPT.
 			atx := newBaselineV11ATX()
-			atx.Signatures = []ATCSignature{signV11WithKey(primary, atx)}
+			atx.Signatures = []ATCSignature{signV11WithKey(primary, atx), signMLDSAV11(atx)}
 			atx.DeclaredPurpose = json.RawMessage("{}")
-			return wrap("atx-v1_1/declared-purpose-empty-whitespace",
-				"An ATX v1.1 credential signed with no declaredPurpose, carrying a whitespace-empty declaredPurpose object ({ }) appended after signing. Emptiness is a JSON-parse-level property (atx-spec \u00a71.3a.2 rule 5): any serialization of the empty object is the empty object, treated as absent and omitted from the TBS, so the signature still verifies. Verifier MUST ACCEPT. A verifier that compares the raw byte string against \"{}\" instead of parsing wrongly includes the value and REJECTs.",
-				[]KeypairRef{keypairRefFor(primary, "vectors/issuer-primary.json")},
-				defaultVerifierState,
+			return wrap("atx-v1_1/declared-purpose-empty-whitespace-hybrid",
+				"An ATX v1.1 hybrid credential, signed with no declaredPurpose by an Ed25519 key and an ML-DSA-65 key, carrying a whitespace-empty declaredPurpose object ({ }) appended after signing. Emptiness is a JSON-parse-level property (atx-spec \u00a71.3a.2 rule 5): any serialization of the empty object is the empty object, treated as absent and omitted from the TBS, so both signatures still verify. Verifier MUST ACCEPT. A verifier that compares the raw byte string against \"{}\" instead of parsing wrongly includes the value and REJECTs.",
+				[]KeypairRef{keypairRefFor(primary, "vectors/issuer-primary.json"), mldsaRef},
+				hybridVerifierState,
 				ExpectedOutcome{VerifyResult: "ACCEPT"},
 				atx)
 		}},
@@ -1405,14 +1435,14 @@ func main() {
 		// as the credential writes it, so each of these credentials but the
 		// first is a signature failure that a verifier canonicalizing the
 		// number as the library does accepts.
-		{"fixtures/v1_1-declared-purpose-integer-signed.json", func() Fixture {
+		{"fixtures/v1_1-declared-purpose-integer-signed-hybrid.json", func() Fixture {
 			atx := newBaselineV11ATX()
 			atx.DeclaredPurpose = json.RawMessage(`{"n": 1000}`)
-			atx.Signatures = []ATCSignature{signV11WithKey(primary, atx)}
-			return wrap("atx-v1_1/declared-purpose-integer-signed",
-				"An ATX v1.1 credential signed over declaredPurpose {\"n\": 1000}, which it carries as signed. declaredPurpose enters the TBS as written (atx-spec §1.3a.2 rule 5), and so does the number 1000: an integer written with no fraction part and no exponent part, inside the I-JSON exact range, -(2^53-1) to 2^53-1, which RFC 8785 writes as its decimal digits, so the signature covers it. Verifier MUST ACCEPT. A verifier that refuses every number in declaredPurpose, where it should decide each number's form from the credential's JSON text, wrongly REJECTs.",
-				[]KeypairRef{keypairRefFor(primary, "vectors/issuer-primary.json")},
-				defaultVerifierState,
+			atx.Signatures = []ATCSignature{signV11WithKey(primary, atx), signMLDSAV11(atx)}
+			return wrap("atx-v1_1/declared-purpose-integer-signed-hybrid",
+				"An ATX v1.1 hybrid credential signed over declaredPurpose {\"n\": 1000} by an Ed25519 key and an ML-DSA-65 key, which it carries as signed. declaredPurpose enters the TBS as written (atx-spec §1.3a.2 rule 5), and so does the number 1000: an integer written with no fraction part and no exponent part, inside the I-JSON exact range, -(2^53-1) to 2^53-1, which RFC 8785 writes as its decimal digits, so both signatures cover it. Verifier MUST ACCEPT. A verifier that refuses every number in declaredPurpose, where it should decide each number's form from the credential's JSON text, wrongly REJECTs.",
+				[]KeypairRef{keypairRefFor(primary, "vectors/issuer-primary.json"), mldsaRef},
+				hybridVerifierState,
 				ExpectedOutcome{VerifyResult: "ACCEPT"},
 				atx)
 		}},
@@ -1551,54 +1581,57 @@ func main() {
 		// required trust level of 3. Only the first carries signatures from two
 		// distinct authorities; the other four are ways a count that is not over
 		// distinct verified signer authorities goes wrong.
-		{"fixtures/v1_1-two-authority-cosignature.json", func() Fixture {
+		{"fixtures/v1_1-two-authority-cosignature-hybrid.json", func() Fixture {
 			// The MUST-ACCEPT control: the primary authority and the partner
 			// authority each sign JCS(TBS) with their own key.
 			atx := newTwoAuthorityV11ATX()
-			atx.Signatures = []ATCSignature{signV11WithKey(primary, atx), signV11WithKey(secondary, atx)}
-			return wrap("atx-v1_1/two-authority-cosignature",
-				"An ATX v1.1 credential issued by the primary authority (did:opena2a:authority:opena2a.org) at trustLevel 3, whose signed root-first issuerChain names the partner authority (did:opena2a:authority:partner.example) and the primary authority, carrying two Ed25519 signatures over the same JCS(TBS) bytes: one by the primary authority's key (#key-1) and one by the partner authority's key (#key-1). The verifier trusts both authorities, publishes each key under its own DID, and requires trust level 3 (verifierState.requiredTrustLevel). Two distinct authorities have each produced a signature the verifier verifies itself, so the distinct signer-authority count of atx-spec core.md §1.3 step 7 is 2. Verifier MUST ACCEPT. This is the control for the four fixtures that carry the same credential with a different signature set and MUST REJECT: v1_1-cosigner-named-not-signed, v1_1-one-authority-threshold-keys, v1_1-one-key-under-two-dids and v1_1-own-key-labelled-as-cosigner.",
+			atx.Signatures = []ATCSignature{signV11WithKey(primary, atx), signV11WithKey(secondary, atx), signMLDSAV11(atx)}
+			return wrap("atx-v1_1/two-authority-cosignature-hybrid",
+				"An ATX v1.1 credential issued by the primary authority (did:opena2a:authority:opena2a.org) at trustLevel 3, whose signed root-first issuerChain names the partner authority (did:opena2a:authority:partner.example) and the primary authority, carrying two Ed25519 signatures over the same JCS(TBS) bytes: one by the primary authority's key (#key-1) and one by the partner authority's key (#key-1). Beside them the credential carries the primary authority's ML-DSA-65 signature over the same bytes, the entry a 1.1 credential must declare, which adds no authority: an Ed25519 and an ML-DSA-65 signature from one authority are one authority. The verifier trusts both authorities, publishes each key under its own DID, and requires trust level 3 (verifierState.requiredTrustLevel). Two distinct authorities have each produced a signature the verifier verifies itself, so the distinct signer-authority count of atx-spec core.md §1.3 step 7 is 2. Verifier MUST ACCEPT. This is the control for the four fixtures that carry the same credential with a different signature set and MUST REJECT: v1_1-cosigner-named-not-signed-hybrid, v1_1-one-authority-threshold-keys-hybrid, v1_1-one-key-under-two-dids-hybrid and v1_1-own-key-labelled-as-cosigner-hybrid.",
 				[]KeypairRef{
 					keypairRefFor(primary, "vectors/issuer-primary.json"),
 					keypairRefFor(secondary, "vectors/issuer-secondary.json"),
+					mldsaRef,
 				},
-				requiredLevel3VerifierState,
+				withMLDSAKey(requiredLevel3VerifierState),
 				ExpectedOutcome{VerifyResult: "ACCEPT"},
 				atx)
 		}},
-		{"fixtures/v1_1-cosigner-named-not-signed.json", func() Fixture {
+		{"fixtures/v1_1-cosigner-named-not-signed-hybrid.json", func() Fixture {
 			// MUST-REJECT: the chain names the partner authority, which is
 			// trusted and whose key the verifier holds, but only the primary
 			// authority signed. Presence in issuerChain is not a signature.
 			atx := newTwoAuthorityV11ATX()
-			atx.Signatures = []ATCSignature{signV11WithKey(primary, atx)}
-			return wrap("atx-v1_1/cosigner-named-not-signed",
-				"The credential of v1_1-two-authority-cosignature (ATX v1.1, trustLevel 3, a signed two-element issuerChain naming the partner authority did:opena2a:authority:partner.example and the primary authority did:opena2a:authority:opena2a.org) carrying only the primary authority's Ed25519 signature. The verifier trusts both authorities, holds the partner authority's key, and requires trust level 3. The chain names a second authority, but presence in issuerChain is not a signature and its length is not counted: one authority has produced a signature the verifier verifies, so the distinct signer-authority count of atx-spec core.md §1.3 step 7 is 1 and the verifier MUST REJECT. A verifier that omits step 7, or counts the issuerChain or the trusted authorities it names, wrongly ACCEPTs.",
+			atx.Signatures = []ATCSignature{signV11WithKey(primary, atx), signMLDSAV11(atx)}
+			return wrap("atx-v1_1/cosigner-named-not-signed-hybrid",
+				"The credential of v1_1-two-authority-cosignature-hybrid (ATX v1.1, trustLevel 3, a signed two-element issuerChain naming the partner authority did:opena2a:authority:partner.example and the primary authority did:opena2a:authority:opena2a.org) carrying only the primary authority's signatures: its Ed25519 signature and its ML-DSA-65 signature, the entry a 1.1 credential must declare. The verifier trusts both authorities, holds the partner authority's key, and requires trust level 3. The chain names a second authority, but presence in issuerChain is not a signature and its length is not counted: one authority has produced the signatures the verifier verifies, and an Ed25519 and an ML-DSA-65 signature from one authority are one authority, so the distinct signer-authority count of atx-spec core.md §1.3 step 7 is 1 and the verifier MUST REJECT. A verifier that omits step 7, or counts the issuerChain or the trusted authorities it names, wrongly ACCEPTs.",
 				[]KeypairRef{
 					keypairRefFor(primary, "vectors/issuer-primary.json"),
 					keypairRefFor(secondary, "vectors/issuer-secondary.json"),
+					mldsaRef,
 				},
-				requiredLevel3VerifierState,
+				withMLDSAKey(requiredLevel3VerifierState),
 				ExpectedOutcome{VerifyResult: "REJECT", RejectCategory: "INSUFFICIENT_SIGNER_AUTHORITIES", ReasonContains: "distinct signer authorities"},
 				atx)
 		}},
-		{"fixtures/v1_1-one-authority-threshold-keys.json", func() Fixture {
+		{"fixtures/v1_1-one-authority-threshold-keys-hybrid.json", func() Fixture {
 			// MUST-REJECT, distinctness over names: three keys of ONE
 			// authority, the key set of threshold-2of3-cosignature.json.
 			atx := newTwoAuthorityV11ATX()
-			atx.Signatures = []ATCSignature{signV11WithKey(primary, atx), signV11WithKey(cos1, atx), signV11WithKey(cos2, atx)}
-			return wrap("atx-v1_1/one-authority-threshold-keys",
-				"The credential of v1_1-two-authority-cosignature (ATX v1.1, trustLevel 3, a signed issuerChain naming the partner authority and the primary authority) signed by the three keys of one authority's threshold key set: did:opena2a:authority:opena2a.org#key-1, #key-2 and #key-3, the keys of threshold-2of3-cosignature. All three Ed25519 signatures verify over JCS(TBS), and the verifier requires trust level 3. Each authority counts once however many of its keys signed, and a threshold key set held by one authority is one authority (atx-spec core.md §1.3 step 7), so the distinct signer-authority count is 1 and the verifier MUST REJECT. A verifier that counts verified signatures or distinct keys instead of distinct authorities wrongly ACCEPTs.",
+			atx.Signatures = []ATCSignature{signV11WithKey(primary, atx), signV11WithKey(cos1, atx), signV11WithKey(cos2, atx), signMLDSAV11(atx)}
+			return wrap("atx-v1_1/one-authority-threshold-keys-hybrid",
+				"The credential of v1_1-two-authority-cosignature-hybrid (ATX v1.1, trustLevel 3, a signed issuerChain naming the partner authority and the primary authority) signed by the three keys of one authority's threshold key set: did:opena2a:authority:opena2a.org#key-1, #key-2 and #key-3, the keys of threshold-2of3-cosignature. All three Ed25519 signatures verify over JCS(TBS), as does that authority's ML-DSA-65 signature, the entry a 1.1 credential must declare, and the verifier requires trust level 3. Each authority counts once however many of its keys signed, and a threshold key set held by one authority is one authority (atx-spec core.md §1.3 step 7), so the distinct signer-authority count is 1 and the verifier MUST REJECT. A verifier that counts verified signatures or distinct keys instead of distinct authorities wrongly ACCEPTs.",
 				[]KeypairRef{
 					keypairRefFor(primary, "vectors/issuer-primary.json"),
 					keypairRefFor(cos1, "vectors/issuer-cosigner-1.json"),
 					keypairRefFor(cos2, "vectors/issuer-cosigner-2.json"),
+					mldsaRef,
 				},
-				requiredLevel3VerifierState,
+				withMLDSAKey(requiredLevel3VerifierState),
 				ExpectedOutcome{VerifyResult: "REJECT", RejectCategory: "INSUFFICIENT_SIGNER_AUTHORITIES", ReasonContains: "distinct signer authorities"},
 				atx)
 		}},
-		{"fixtures/v1_1-one-key-under-two-dids.json", func() Fixture {
+		{"fixtures/v1_1-one-key-under-two-dids-hybrid.json", func() Fixture {
 			// MUST-REJECT, distinctness over keys: Ed25519 is deterministic, so
 			// the primary key's signature over these bytes is one value; it is
 			// carried twice, once under each DID that publishes that key.
@@ -1606,18 +1639,19 @@ func main() {
 			primarySig := signV11WithKey(primary, atx)
 			republished := primarySig
 			republished.KeyID = primaryKeyUnderPartnerDID.KeyID
-			atx.Signatures = []ATCSignature{primarySig, republished}
-			return wrap("atx-v1_1/one-key-under-two-dids",
-				"The credential of v1_1-two-authority-cosignature (ATX v1.1, trustLevel 3, a signed issuerChain naming the partner authority and the primary authority) carrying two signature entries with the same Ed25519 value, made by the primary authority's key: one with keyId did:opena2a:authority:opena2a.org#key-1 and one with keyId did:opena2a:authority:partner.example#key-2. The verifier trusts both authorities and publishes the primary authority's public key under both DIDs, so each entry verifies under a key published by the DID its keyId names, and the verifier requires trust level 3. Distinctness is over keys as well as names: two signatures that verify under the same public key count once whatever keyId values they carry (atx-spec core.md §1.3 step 7), so the distinct signer-authority count is 1 and the verifier MUST REJECT. A verifier that counts distinct keyId DIDs wrongly ACCEPTs.",
+			atx.Signatures = []ATCSignature{primarySig, republished, signMLDSAV11(atx)}
+			return wrap("atx-v1_1/one-key-under-two-dids-hybrid",
+				"The credential of v1_1-two-authority-cosignature-hybrid (ATX v1.1, trustLevel 3, a signed issuerChain naming the partner authority and the primary authority) carrying two signature entries with the same Ed25519 value, made by the primary authority's key: one with keyId did:opena2a:authority:opena2a.org#key-1 and one with keyId did:opena2a:authority:partner.example#key-2. The verifier trusts both authorities and publishes the primary authority's public key under both DIDs, so each entry verifies under a key published by the DID its keyId names, and the verifier requires trust level 3. The credential also carries the primary authority's ML-DSA-65 signature, the entry a 1.1 credential must declare, which adds no authority. Distinctness is over keys as well as names: two signatures that verify under the same public key count once whatever keyId values they carry (atx-spec core.md §1.3 step 7), so the distinct signer-authority count is 1 and the verifier MUST REJECT. A verifier that counts distinct keyId DIDs wrongly ACCEPTs.",
 				[]KeypairRef{
 					keypairRefFor(primary, "vectors/issuer-primary.json"),
 					primaryKeyUnderPartnerDID,
+					mldsaRef,
 				},
-				oneKeyTwoDIDsVerifierState,
+				withMLDSAKey(oneKeyTwoDIDsVerifierState),
 				ExpectedOutcome{VerifyResult: "REJECT", RejectCategory: "INSUFFICIENT_SIGNER_AUTHORITIES", ReasonContains: "distinct signer authorities"},
 				atx)
 		}},
-		{"fixtures/v1_1-own-key-labelled-as-cosigner.json", func() Fixture {
+		{"fixtures/v1_1-own-key-labelled-as-cosigner-hybrid.json", func() Fixture {
 			// MUST-REJECT, the published-key check: a second key of the primary
 			// authority (#key-2) signs, and its entry carries the partner
 			// authority's keyId. A different key from the first signature, so
@@ -1626,15 +1660,16 @@ func main() {
 			atx := newTwoAuthorityV11ATX()
 			relabelled := signV11WithKey(cos1, atx)
 			relabelled.KeyID = secondary.KeyID
-			atx.Signatures = []ATCSignature{signV11WithKey(primary, atx), relabelled}
-			return wrap("atx-v1_1/own-key-labelled-as-cosigner",
-				"The credential of v1_1-two-authority-cosignature (ATX v1.1, trustLevel 3, a signed issuerChain naming the partner authority and the primary authority) carrying two Ed25519 signatures made by two keys of the primary authority: one by did:opena2a:authority:opena2a.org#key-1 under that keyId, and one by #key-2 whose entry carries the partner authority's keyId, did:opena2a:authority:partner.example#key-1. Both verify over JCS(TBS) under keys of an authority the verifier trusts for this credential, and the verifier requires trust level 3. A signature counts for the authority its keyId names only when it verifies under a key published by that authority (atx-spec core.md §1.3 step 7): the partner authority publishes one key, and it does not verify the second signature. One authority is counted, so the verifier MUST REJECT. A verifier that attributes a signature to the DID its keyId names without checking that the verifying key is published under that DID wrongly ACCEPTs, even if it counts each public key once.",
+			atx.Signatures = []ATCSignature{signV11WithKey(primary, atx), relabelled, signMLDSAV11(atx)}
+			return wrap("atx-v1_1/own-key-labelled-as-cosigner-hybrid",
+				"The credential of v1_1-two-authority-cosignature-hybrid (ATX v1.1, trustLevel 3, a signed issuerChain naming the partner authority and the primary authority) carrying two Ed25519 signatures made by two keys of the primary authority: one by did:opena2a:authority:opena2a.org#key-1 under that keyId, and one by #key-2 whose entry carries the partner authority's keyId, did:opena2a:authority:partner.example#key-1. Both verify over JCS(TBS) under keys of an authority the verifier trusts for this credential, and the verifier requires trust level 3. The credential also carries the primary authority's ML-DSA-65 signature, the entry a 1.1 credential must declare, which adds no authority. A signature counts for the authority its keyId names only when it verifies under a key published by that authority (atx-spec core.md §1.3 step 7): the partner authority publishes one key, and it does not verify the second signature. One authority is counted, so the verifier MUST REJECT. A verifier that attributes a signature to the DID its keyId names without checking that the verifying key is published under that DID wrongly ACCEPTs, even if it counts each public key once.",
 				[]KeypairRef{
 					keypairRefFor(primary, "vectors/issuer-primary.json"),
 					keypairRefFor(cos1, "vectors/issuer-cosigner-1.json"),
 					keypairRefFor(secondary, "vectors/issuer-secondary.json"),
+					mldsaRef,
 				},
-				requiredLevel3VerifierState,
+				withMLDSAKey(requiredLevel3VerifierState),
 				ExpectedOutcome{VerifyResult: "REJECT", RejectCategory: "INSUFFICIENT_SIGNER_AUTHORITIES", ReasonContains: "distinct signer authorities"},
 				atx)
 		}},
@@ -1700,7 +1735,7 @@ func main() {
 		f := fs.build()
 		path := filepath.Join(outDir, fs.writePath)
 		mustWriteJSONPretty(path, f)
-		if fs.writePath == "fixtures/v1_1-declared-purpose-empty-whitespace.json" {
+		if fs.writePath == "fixtures/v1_1-declared-purpose-empty-whitespace-hybrid.json" {
 			// encoding/json normalizes the raw `{ }` to `{}` on marshal; restore
 			// the interior whitespace so the on-disk fixture pins the
 			// parse-level emptiness rule (issue #11) at the byte level.
@@ -2024,26 +2059,27 @@ const (
 // ones atxSections gives every fixture of its atcVersion. main fails on an
 // entry that names no fixture, so a renamed fixture cannot drop its citation.
 var fixtureSections = map[string][]string{
-	"atx-v1/revoked":                             {secRevocation},
-	"atx-v1/revoked-crl-only":                    {secRevocation},
-	"atx-v1/threshold-1of3-cosignature":          {secIssuance},
-	"atx-v1/threshold-2of3-required-met":         {secIssuance},
-	"atx-v1/wrong-issuer":                        {secSecurity},
-	"atx-v1/hybrid-pq-only":                      {secSecurity},
-	"atx-v1_1/hybrid-pq-only":                    {secSecurity},
-	"atx-v1_1/tampered-capabilities":             {secSignedFields},
-	"atx-v1_1/scan-summary-member-outside-type":  {secSignedFields},
-	"atx-v1_1/integer-outside-exact-range":       {secSignedFields},
-	"atx-v1_1/declared-purpose-valid":            {secDeclaredPurpose},
-	"atx-v1_1/tampered-declared-purpose":         {secDeclaredPurpose},
-	"atx-v1_1/declared-purpose-empty-whitespace": {secDeclaredPurpose},
-	"atx-v1_1/declared-purpose-array-injected":   {secDeclaredPurpose},
-	"atx-v1_1/declared-purpose-string-injected":  {secDeclaredPurpose},
-	"atx-v1_1/declared-purpose-number-injected":  {secDeclaredPurpose},
-	"atx-v1_1/duplicate-purpose-member":          {secDeclaredPurpose},
+	"atx-v1/revoked":                                    {secRevocation},
+	"atx-v1/revoked-crl-only":                           {secRevocation},
+	"atx-v1/threshold-1of3-cosignature":                 {secIssuance},
+	"atx-v1/threshold-2of3-required-met":                {secIssuance},
+	"atx-v1/wrong-issuer":                               {secSecurity},
+	"atx-v1/hybrid-pq-only":                             {secSecurity},
+	"atx-v1_1/hybrid-pq-only":                           {secSecurity},
+	"atx-v1_1/ed25519-only":                             {secSecurity},
+	"atx-v1_1/tampered-capabilities":                    {secSignedFields},
+	"atx-v1_1/scan-summary-member-outside-type":         {secSignedFields},
+	"atx-v1_1/integer-outside-exact-range":              {secSignedFields},
+	"atx-v1_1/declared-purpose-valid-hybrid":            {secDeclaredPurpose},
+	"atx-v1_1/tampered-declared-purpose":                {secDeclaredPurpose},
+	"atx-v1_1/declared-purpose-empty-whitespace-hybrid": {secDeclaredPurpose},
+	"atx-v1_1/declared-purpose-array-injected":          {secDeclaredPurpose},
+	"atx-v1_1/declared-purpose-string-injected":         {secDeclaredPurpose},
+	"atx-v1_1/declared-purpose-number-injected":         {secDeclaredPurpose},
+	"atx-v1_1/duplicate-purpose-member":                 {secDeclaredPurpose},
 
 	// declaredPurpose number form (atx-conformance#283).
-	"atx-v1_1/declared-purpose-integer-signed":                   {secDeclaredPurpose},
+	"atx-v1_1/declared-purpose-integer-signed-hybrid":            {secDeclaredPurpose},
 	"atx-v1_1/declared-purpose-integer-respelled-fraction":       {secDeclaredPurpose},
 	"atx-v1_1/declared-purpose-integer-respelled-exponent":       {secDeclaredPurpose},
 	"atx-v1_1/declared-purpose-integer-respelled-upper-exponent": {secDeclaredPurpose},
@@ -2060,39 +2096,39 @@ var fixtureSectionsUsed = map[string]bool{}
 // another fixture's. wrap fails on a fixture with no entry, and main on an
 // entry that names no fixture.
 var fixtureRequirements = map[string]string{
-	"atx-v1/baseline-valid":                      "§1.3 step 8: a v1.0 credential whose one Ed25519 signature, made with its issuer's key, verifies over the legacy canonical bytes passes every step and is accepted",
-	"atx-v1/baseline-valid-hybrid":               "§1.3 step 5: every declared signature verifies, the ML-DSA-65 signature included, so a v1.0 hybrid credential is accepted",
-	"atx-v1/hybrid-pq-only":                      "§13, Cryptographic agility: under atcVersion 1.0 too, a credential that declares an ML-DSA-65 signature must also carry a verifying Ed25519 signature, so an ML-DSA-65 signature alone over the legacy canonical bytes is a signature failure",
-	"atx-v1/revoked":                             "§3.3 step 7: a credential its issuing node marked revoked is rejected; its revoked flag is set and its agentId is also on the verifier's CRL",
-	"atx-v1/revoked-crl-only":                    "§1.3 step 6: an agentId listed on the verifier's CRL is rejected although the credential's own revoked flag is false",
-	"atx-v1/threshold-2of3-cosignature":          "§1.3 step 5: every declared signature verifies, here three Ed25519 signatures by three keys, so the credential is accepted; the 2-of-3 threshold of §3.1 step 8 is not tested",
-	"atx-v1/threshold-1of3-cosignature":          "§3.1 step 8: under a verifier state that requires the signatures of 2 of the issuer's 3 Ed25519 keys, a credential whose one signature verifies is a signature failure",
-	"atx-v1/threshold-2of3-required-met":         "§3.1 step 8: under a verifier state that requires the signatures of 2 of the issuer's 3 Ed25519 keys, a credential whose declared signatures verify under two distinct keys meets the threshold and is accepted",
-	"atx-v1/expired":                             "§1.3 step 2: a credential whose expiresAt is earlier than the verifier's clock is rejected",
-	"atx-v1/wrong-issuer":                        "§13, Key substitution at resolution: an issuer the verifier does not trust is rejected even when its own signature verifies",
-	"atx-v1/tampered-signature":                  "§1.3 step 4: an Ed25519 signature that does not verify over the legacy canonical bytes is a signature failure",
-	"atx-v1/malformed-schema":                    "§1.3 step 1: a credential whose atcVersion (2.0) is not a supported schema version is rejected",
-	"atx-v1/cross-issuer-key":                    "§1.3 step 4, key eligibility: under atcVersion 1.0 only a key resolved for the issuerDid is eligible, so a signature made with another trusted authority's key is a signature failure",
-	"atx-v1_1/baseline-valid":                    "§1.3a.2: a v1.1 credential whose one Ed25519 signature verifies over JCS(TBS) is accepted",
-	"atx-v1_1/no-transparency-log-index":         "§1.1: transparencyLogIndex is optional and outside JCS(TBS), so a v1.1 credential that omits it is accepted",
-	"atx-v1_1/baseline-valid-hybrid":             "§1.3 step 5: every declared signature verifies, the ML-DSA-65 signature included, so a v1.1 hybrid credential is accepted",
-	"atx-v1_1/hybrid-mldsa-tampered":             "§1.3 step 5: a declared ML-DSA-65 signature that does not verify is a signature failure, although the Ed25519 signature verifies",
-	"atx-v1_1/hybrid-pq-only":                    "§13, Cryptographic agility: a credential that declares an ML-DSA-65 signature must also carry a verifying Ed25519 signature, so an ML-DSA-65 signature alone is a signature failure",
-	"atx-v1_1/tampered-capabilities":             "§1.3a.4: capabilities are under the v1.1 signature, so capabilities changed after signing are a signature failure",
-	"atx-v1_1/scan-summary-member-outside-type":  "§1.3a.2 rule 2: each scanSummary member enters the TBS with its type, so a member written outside that type after signing, criticalFindings as the string \"3\", has no value the signature covers and is a signature failure",
-	"atx-v1_1/integer-outside-exact-range":       "§1.3a.2 rule 3: RFC 8785 number serialization is kept out of cross-language scope, and outside the I-JSON exact range it does not write every integer as its digits, so criticalFindings 9007199254740993, which it writes as 9007199254740992, has no value the signature covers and is a signature failure",
-	"atx-v1_1/declared-purpose-valid":            "§1.5: a present declaredPurpose object is signed as part of JCS(TBS) (§1.3a.2 rule 5), and a credential carrying one is accepted",
-	"atx-v1_1/tampered-declared-purpose":         "§1.5: declaredPurpose is under the v1.1 signature, so a declaredPurpose changed after signing is a signature failure",
-	"atx-v1_1/declared-purpose-empty-whitespace": "§1.3a.2 rule 5: an empty declaredPurpose object, whatever whitespace it is written with, is treated as absent and left out of the TBS",
-	"atx-v1_1/declared-purpose-array-injected":   "§1.3a.2 rule 5: a present non-object declaredPurpose value enters the TBS verbatim, so an array added after signing is a signature failure",
-	"atx-v1_1/declared-purpose-string-injected":  "§1.3a.2 rule 5: a present non-object declaredPurpose value enters the TBS verbatim, so a string added after signing is a signature failure",
-	"atx-v1_1/declared-purpose-number-injected":  "§1.3a.2 rule 5: a present non-object declaredPurpose value enters the TBS verbatim, so a number that is not an integer, added after signing, is a signature failure",
-	"atx-v1_1/duplicate-purpose-member":          "§1.3 step 1: parsing the credential rejects an object member repeated at any depth (RFC 8259 §4) as PARSE_ERROR before any field is read (§12)",
-	"atx-v1_1/case-variant-member":               "§1.3 step 1: parsing the credential rejects two member names that fold to one field (TRUSTLEVEL and trustLevel) as PARSE_ERROR before any field is read (§12)",
-	"atx-v1_1/dotted-capital-i-member":           "§1.3 step 1: parsing the credential rejects a member name outside printable ASCII in an object the verifier decodes (U+0130 followed by d, beside id) as PARSE_ERROR before any field is read (§12)",
-	"atx-v1_1/dotless-i-member":                  "§1.3 step 1: parsing the credential rejects a member name outside printable ASCII in an object the verifier decodes (U+0131 followed by ssuedAt, beside issuedAt) as PARSE_ERROR before any field is read (§12)",
-	"atx-v1_1/cross-issuer-key":                  "§1.3 step 4, key eligibility: under atcVersion 1.1 a key is eligible only for the issuerDid or a trusted issuer the signed issuerChain names, so a signature made with a trusted authority's key outside both is a signature failure",
-	"atx-v1_1/untrusted-chain-authority":         "§1.3 step 4, key eligibility: a DID the signed issuerChain names that is not a trusted issuer contributes no eligible key, so a signature made with its key is a signature failure",
+	"atx-v1/baseline-valid":                             "§1.3 step 8: a v1.0 credential whose one Ed25519 signature, made with its issuer's key, verifies over the legacy canonical bytes passes every step and is accepted",
+	"atx-v1/baseline-valid-hybrid":                      "§1.3 step 5: every declared signature verifies, the ML-DSA-65 signature included, so a v1.0 hybrid credential is accepted",
+	"atx-v1/hybrid-pq-only":                             "§13, Cryptographic agility: under atcVersion 1.0 too, a credential that declares an ML-DSA-65 signature must also carry a verifying Ed25519 signature, so an ML-DSA-65 signature alone over the legacy canonical bytes is a signature failure",
+	"atx-v1/revoked":                                    "§3.3 step 7: a credential its issuing node marked revoked is rejected; its revoked flag is set and its agentId is also on the verifier's CRL",
+	"atx-v1/revoked-crl-only":                           "§1.3 step 6: an agentId listed on the verifier's CRL is rejected although the credential's own revoked flag is false",
+	"atx-v1/threshold-2of3-cosignature":                 "§1.3 step 5: every declared signature verifies, here three Ed25519 signatures by three keys, so the credential is accepted; the 2-of-3 threshold of §3.1 step 8 is not tested",
+	"atx-v1/threshold-1of3-cosignature":                 "§3.1 step 8: under a verifier state that requires the signatures of 2 of the issuer's 3 Ed25519 keys, a credential whose one signature verifies is a signature failure",
+	"atx-v1/threshold-2of3-required-met":                "§3.1 step 8: under a verifier state that requires the signatures of 2 of the issuer's 3 Ed25519 keys, a credential whose declared signatures verify under two distinct keys meets the threshold and is accepted",
+	"atx-v1/expired":                                    "§1.3 step 2: a credential whose expiresAt is earlier than the verifier's clock is rejected",
+	"atx-v1/wrong-issuer":                               "§13, Key substitution at resolution: an issuer the verifier does not trust is rejected even when its own signature verifies",
+	"atx-v1/tampered-signature":                         "§1.3 step 4: an Ed25519 signature that does not verify over the legacy canonical bytes is a signature failure",
+	"atx-v1/malformed-schema":                           "§1.3 step 1: a credential whose atcVersion (2.0) is not a supported schema version is rejected",
+	"atx-v1/cross-issuer-key":                           "§1.3 step 4, key eligibility: under atcVersion 1.0 only a key resolved for the issuerDid is eligible, so a signature made with another trusted authority's key is a signature failure",
+	"atx-v1_1/ed25519-only":                             "§13, Cryptographic agility: a credential whose atcVersion is 1.1 and whose signatures declare no ML-DSA-65 entry is a signature failure, whether or not every entry it declares verifies",
+	"atx-v1_1/no-transparency-log-index-hybrid":         "§1.1: transparencyLogIndex is optional and outside JCS(TBS), so a v1.1 credential that omits it is accepted",
+	"atx-v1_1/baseline-valid-hybrid":                    "§1.3 step 5: every declared signature verifies, the ML-DSA-65 signature included, so a v1.1 hybrid credential is accepted",
+	"atx-v1_1/hybrid-mldsa-tampered":                    "§1.3 step 5: a declared ML-DSA-65 signature that does not verify is a signature failure, although the Ed25519 signature verifies",
+	"atx-v1_1/hybrid-pq-only":                           "§13, Cryptographic agility: a credential that declares an ML-DSA-65 signature must also carry a verifying Ed25519 signature, so an ML-DSA-65 signature alone is a signature failure",
+	"atx-v1_1/tampered-capabilities":                    "§1.3a.4: capabilities are under the v1.1 signature, so capabilities changed after signing are a signature failure",
+	"atx-v1_1/scan-summary-member-outside-type":         "§1.3a.2 rule 2: each scanSummary member enters the TBS with its type, so a member written outside that type after signing, criticalFindings as the string \"3\", has no value the signature covers and is a signature failure",
+	"atx-v1_1/integer-outside-exact-range":              "§1.3a.2 rule 3: RFC 8785 number serialization is kept out of cross-language scope, and outside the I-JSON exact range it does not write every integer as its digits, so criticalFindings 9007199254740993, which it writes as 9007199254740992, has no value the signature covers and is a signature failure",
+	"atx-v1_1/declared-purpose-valid-hybrid":            "§1.5: a present declaredPurpose object is signed as part of JCS(TBS) (§1.3a.2 rule 5), and a credential carrying one is accepted",
+	"atx-v1_1/tampered-declared-purpose":                "§1.5: declaredPurpose is under the v1.1 signature, so a declaredPurpose changed after signing is a signature failure",
+	"atx-v1_1/declared-purpose-empty-whitespace-hybrid": "§1.3a.2 rule 5: an empty declaredPurpose object, whatever whitespace it is written with, is treated as absent and left out of the TBS",
+	"atx-v1_1/declared-purpose-array-injected":          "§1.3a.2 rule 5: a present non-object declaredPurpose value enters the TBS verbatim, so an array added after signing is a signature failure",
+	"atx-v1_1/declared-purpose-string-injected":         "§1.3a.2 rule 5: a present non-object declaredPurpose value enters the TBS verbatim, so a string added after signing is a signature failure",
+	"atx-v1_1/declared-purpose-number-injected":         "§1.3a.2 rule 5: a present non-object declaredPurpose value enters the TBS verbatim, so a number that is not an integer, added after signing, is a signature failure",
+	"atx-v1_1/duplicate-purpose-member":                 "§1.3 step 1: parsing the credential rejects an object member repeated at any depth (RFC 8259 §4) as PARSE_ERROR before any field is read (§12)",
+	"atx-v1_1/case-variant-member":                      "§1.3 step 1: parsing the credential rejects two member names that fold to one field (TRUSTLEVEL and trustLevel) as PARSE_ERROR before any field is read (§12)",
+	"atx-v1_1/dotted-capital-i-member":                  "§1.3 step 1: parsing the credential rejects a member name outside printable ASCII in an object the verifier decodes (U+0130 followed by d, beside id) as PARSE_ERROR before any field is read (§12)",
+	"atx-v1_1/dotless-i-member":                         "§1.3 step 1: parsing the credential rejects a member name outside printable ASCII in an object the verifier decodes (U+0131 followed by ssuedAt, beside issuedAt) as PARSE_ERROR before any field is read (§12)",
+	"atx-v1_1/cross-issuer-key":                         "§1.3 step 4, key eligibility: under atcVersion 1.1 a key is eligible only for the issuerDid or a trusted issuer the signed issuerChain names, so a signature made with a trusted authority's key outside both is a signature failure",
+	"atx-v1_1/untrusted-chain-authority":                "§1.3 step 4, key eligibility: a DID the signed issuerChain names that is not a trusted issuer contributes no eligible key, so a signature made with its key is a signature failure",
 
 	// behavioralProfile form (atx-conformance#277).
 	"atx-v1_1/behavioral-profile-extra-member":        "§1.1: the credential schema gives behavioralProfile exactly checksum, generatedAt and observationDays, so a fourth member added after signing leaves a profile the TBS has no value for, a signature failure",
@@ -2106,7 +2142,7 @@ var fixtureRequirements = map[string]string{
 	"atx-v1_1/scan-summary-case-variant-member": "§1.1: scanSummary member names are compared exactly, so criticalFindings renamed CriticalFindings after signing leaves a scanSummary the TBS has no value for, a signature failure",
 
 	// declaredPurpose number form (atx-conformance#283).
-	"atx-v1_1/declared-purpose-integer-signed":                   "§1.3a.2 rule 5: declaredPurpose enters the TBS as written, and so does an integer in it written as its digits inside the I-JSON exact range, so a credential signed over {\"n\": 1000} that carries it as signed is accepted",
+	"atx-v1_1/declared-purpose-integer-signed-hybrid":            "§1.3a.2 rule 5: declaredPurpose enters the TBS as written, and so does an integer in it written as its digits inside the I-JSON exact range, so a credential signed over {\"n\": 1000} that carries it as signed is accepted",
 	"atx-v1_1/declared-purpose-integer-respelled-fraction":       "§1.3a.2 rule 3: RFC 8785 number serialization is kept out of cross-language scope, so a declaredPurpose number written with a fraction part, 1000.0 where the signature covers 1000, has no bytes the signature covers and is a signature failure",
 	"atx-v1_1/declared-purpose-integer-respelled-exponent":       "§1.3a.2 rule 3: RFC 8785 number serialization is kept out of cross-language scope, so a declaredPurpose number written with an exponent part, 1e3 where the signature covers 1000, has no bytes the signature covers and is a signature failure",
 	"atx-v1_1/declared-purpose-integer-respelled-upper-exponent": "§1.3a.2 rule 3: RFC 8785 number serialization is kept out of cross-language scope, so a declaredPurpose number written with an exponent part that opens with an upper-case E, 1E3 where the signature covers 1000, has no bytes the signature covers and is a signature failure",
@@ -2120,11 +2156,11 @@ var fixtureRequirements = map[string]string{
 	"atx-v1/expired-beyond-skew": "§1.3 step 2: expiry is evaluated within the family clock-skew bound of ATP §10.2, at most 60 seconds, so a credential whose expiresAt is 61 seconds earlier than the verifier's clock is rejected at every tolerance the bound allows",
 
 	// Distinct signer-authority count at a required trust level of 3.
-	"atx-v1_1/two-authority-cosignature":    "§1.3 step 7: at a required trust level of 3, a credential carrying signatures by two distinct trusted authorities, each verifying under a key its own DID publishes, is accepted",
-	"atx-v1_1/cosigner-named-not-signed":    "§1.3 step 7: presence in the signed issuerChain is not a signature, so at a required trust level of 3 a credential only its issuer signed is rejected although the chain names a second trusted authority",
-	"atx-v1_1/one-authority-threshold-keys": "§1.3 step 7: each authority counts once however many of its keys signed, so at a required trust level of 3 a credential signed by three keys of one authority is rejected",
-	"atx-v1_1/one-key-under-two-dids":       "§1.3 step 7: two signatures that verify under the same public key count once whatever keyId values they carry, so at a required trust level of 3 one key's signature carried under two trusted DIDs is rejected",
-	"atx-v1_1/own-key-labelled-as-cosigner": "§1.3 step 7: a signature counts for the authority its keyId names only when it verifies under a key that authority publishes, so at a required trust level of 3 a signature by a second key of the issuer carrying the partner authority's keyId is rejected",
+	"atx-v1_1/two-authority-cosignature-hybrid":    "§1.3 step 7: at a required trust level of 3, a credential carrying signatures by two distinct trusted authorities, each verifying under a key its own DID publishes, is accepted",
+	"atx-v1_1/cosigner-named-not-signed-hybrid":    "§1.3 step 7: presence in the signed issuerChain is not a signature, so at a required trust level of 3 a credential only its issuer signed is rejected although the chain names a second trusted authority",
+	"atx-v1_1/one-authority-threshold-keys-hybrid": "§1.3 step 7: each authority counts once however many of its keys signed, so at a required trust level of 3 a credential signed by three keys of one authority is rejected",
+	"atx-v1_1/one-key-under-two-dids-hybrid":       "§1.3 step 7: two signatures that verify under the same public key count once whatever keyId values they carry, so at a required trust level of 3 one key's signature carried under two trusted DIDs is rejected",
+	"atx-v1_1/own-key-labelled-as-cosigner-hybrid": "§1.3 step 7: a signature counts for the authority its keyId names only when it verifies under a key that authority publishes, so at a required trust level of 3 a signature by a second key of the issuer carrying the partner authority's keyId is rejected",
 
 	// Revocation list freshness, and a revocation list required and not held.
 	"atx-v1_1/crl-fresh-agent-absent-hybrid":             "§1.3 step 6: a CRL the verifier holds that is current at its clock and does not list the agentId is evidence that the agent is not revoked, so a credential that passes every other step is accepted",

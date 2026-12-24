@@ -1,0 +1,181 @@
+{
+  "$schema": "https://raw.githubusercontent.com/opena2a-standards/atx-conformance/main/schemas/fixture-v1.schema.json",
+  "name": "atx-v1_1/declared-purpose-valid-hybrid",
+  "description": "A baseline ATX v1.1 credential carrying a populated declaredPurpose (atx-spec §1.5): vocabVersion, statement, category, taskScopes, capabilityJustification, autonomy, dataScopes, egressScopes. declaredPurpose is the one presence-based TBS member (§1.3a.2 rule 5); when present it is signed as part of JCS(TBS), here under an Ed25519 signature and an ML-DSA-65 signature over the same bytes. Verifier MUST ACCEPT. Canonical bytes equal the jcs-vectors 08-declared-purpose vector.",
+  "requirement": "§1.5: a present declaredPurpose object is signed as part of JCS(TBS) (§1.3a.2 rule 5), and a credential carrying one is accepted",
+  "spec": [
+    {
+      "id": "ATX",
+      "ref": "https://github.com/opena2a-standards/atx-spec/blob/e89bed94ca0a7308e2d6915e384be4c89d3a67df/core.md",
+      "section": "1.1 ATX schema"
+    },
+    {
+      "id": "ATX",
+      "ref": "https://github.com/opena2a-standards/atx-spec/blob/e89bed94ca0a7308e2d6915e384be4c89d3a67df/core.md",
+      "section": "1.3 Local verification algorithm"
+    },
+    {
+      "id": "ATX",
+      "ref": "https://github.com/opena2a-standards/atx-spec/blob/e89bed94ca0a7308e2d6915e384be4c89d3a67df/core.md",
+      "section": "1.3a.2 JCS form (`atcVersion` = \"1.1\")"
+    },
+    {
+      "id": "ATX",
+      "ref": "https://github.com/opena2a-standards/atx-spec/blob/e89bed94ca0a7308e2d6915e384be4c89d3a67df/core.md",
+      "section": "1.5 Declared purpose (optional)"
+    },
+    {
+      "id": "AIP",
+      "ref": "https://github.com/opena2a-standards/agent-identity-protocol/blob/80db7b2304b2f37bddf1c82e788c27e1ab874b3d/AIP-SPEC.md",
+      "section": "§3.1 Cryptographic Identity (hybrid Ed25519 + ML-DSA-65 signing)"
+    },
+    {
+      "id": "AIP",
+      "ref": "https://github.com/opena2a-standards/agent-identity-protocol/blob/80db7b2304b2f37bddf1c82e788c27e1ab874b3d/AIP-SPEC.md",
+      "section": "§6.1 Multi-Factor Algorithm"
+    },
+    {
+      "id": "RFC 8032",
+      "ref": "https://datatracker.ietf.org/doc/html/rfc8032",
+      "section": "§7.1 Test 1 (Ed25519 keypair source for issuer-primary)"
+    },
+    {
+      "id": "FIPS 204",
+      "ref": "https://csrc.nist.gov/pubs/fips/204/final",
+      "section": "ML-DSA-65 (Module-Lattice-Based DSA)"
+    }
+  ],
+  "keypairRefs": [
+    {
+      "role": "issuer-primary",
+      "path": "vectors/issuer-primary.json",
+      "algorithm": "Ed25519",
+      "publicKeyHex": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+      "keyId": "did:opena2a:authority:opena2a.org#key-1"
+    },
+    {
+      "role": "issuer-primary-pqc",
+      "path": "vectors/mldsa65-seed.json",
+      "algorithm": "ML-DSA-65",
+      "publicKeyHex": "48683d91978e31eb3dddb8b0473482d2b88a5f625949fd8f58a561e696bd4c27d05b38dbb2edf01e664efd81be1ea893688ce68aa2d51c5958f8bbc6eb4e89ee67d2c0320954d57212cac7229ff1d6eaf03928bd51511f8d88d847736c7de2730d5978e5410713160978867711bf5539a0bfc4c350c2be572baf0ee2e2fb16ccfea08028d99ac49aebb75937ddce111cdab62fff3cea8ba2233d1e56fbc5c5a1e726de63fadd2af016b119177fa3d971a2d9277173fce55b67745af0b7c21d597dbeb93e6a32f341c49a5a8be9e825088d1f2aa45155d6c8ae15367e4eb003b8fdf7851071949739f9fff09023eaf45104d2a84a45906eed4671a44dc28d27987bb55df69e9e8561f61a80a72699503865fed9b7ee72a8e17a19c408144f4b29afef7031c3a6d8571610b42c9f421245a88f197e16812b031159b65b9687e5b3e934c5225ae98a79ba73d2b399d73510effad19e53b8450f0ba8fce1012fd98d260a74aaaa13fae249a006b1c34f5ba0b882f26378222fb36f2283c243f0ffeb5f1bb414a0a70d55e3d40a56b6cbc88ae1f03b7b2882d98deea28e145c9dedfd8eaf1cef2ed94a8b050f8964f46d1ea0d0c2a43e0dda6182adbf4f6ed175b6742257859bf22f3a417ecf1f9d89317b5e539d587af16b9e1313e04514ffa64ba8b3ff2b8321f8811cb3fb022c8f644e70a4b80a2fbfee604abb7379091ea8e6c5c74dfc0283666b40c0793870028204a136bf5da9568eb798d349038bdb0c11e03445e7847cb5069c75cf28ac601c7799d958210ddbcb226e51afef9f1de47b073873d6d3f97456bede085082e74a298b2cd48f4b3093155f366c8fa601c6af858dfa32c08491b2a29887f90335949a5d6edaa679882a3a95d6bf6d970a221f4b9d3d8cbf384af81aac95e2b3294e04789ac83727a5dc04559f96af41d8a053516feeeebc52746eb6ab2819e09108710d835f011fa63065872ad334d5cdffb2b2310507e92fc993ae317da97f4f309cdaf0f67ed99d90215576083849f953b246d7fedb3fdb67679850a5ad404e64147fb7cf4f6aeddd05afb4b834968d1fe88014960dce5d942236526e12a478d69e5fbe6970310b308c06845018cfc7b2ab430a13a6b1ac7bb02cccbb3d911ac2f11068613fbe029bfdce02cf5cd38950ed72c83944edfbc75615af87f864c051f3c55456c5412863a40c06d1dab562bdff0571b8d3c3917bbd300880bba5e998239b95fa91b7d6416d4f398b3adbcd30983ed3592b4d9ef7d4236fd00f50d98aa53a235ac4172720f77d96172672980cfe8ff7a5a702783edc2ba31b2259015a112fc7f468a9c2f9464039002d30ef678b4cb798bc116216bf7a9a7c18ba03b7b58fd07515d3115049d3614be7a07e744300750df1d2c58753389059eafc3d785ccdd31c07648bedc03a5c3b8ad46d064d59c13d57374729fc4e295362e2a5191204530428bc1522afa28ff5fe1655e304ca5bc8c27ad0e0c6a39dd4df28956c14b38cc93682cefe402bbd5e82d29c464e44eb5d37b48fc568dfe0cc6e8e16baea05e5135590f19294e73e8367b0216dbb815030b9de55913f08039c42351c59e5515dd5af8e089a15e625e8f6dee639386c46497d7a263288774de581a7de9629b41b4424141f978fb8331208efdec3c6e0de39bc57063f3dcd6c470373c08891ea29cbc7cc6d6483b8889083ace86aa7b51b1c2cfe6e2ad18d97ce36fbc56ea42fae97e6a7ac114864478c366df1ebb1e7b11a9098504fd5975bdf1f49dc70002b63c1739a9d263fbad4073f6a9f6c2b8af4b4c332a103a0cffa5deeb2d062ca3c215fd360026be7c5164f4a4424ef74948804d66f46487732c8202c795478647b4ea71d627c086024cca354a41f0877b38f19b3774ad2095c8da53b069e21c76ae2d2007e16719ed40080d334f7da52e9f5a5990439caf083a95b833f02ad10a08c1a6d0f260c007285bd4a2f47703a5aef465287d253b18ac22514316210ff566814b10f87a293d6f199d3c3959990d0c1268b4f50d5f9fcefbbf237bd0c28b80182d6659741f14f10bfbb21bba12ab620aa2396f56c0686b4ea9017990224216b2fe8ad76c4a9148eef9a86a3635a6aa77bc1dcfb6fba59a77dfda9b7530dc0ca8648c8d973738e01bab8f08b4905e84aa4641bd602410cd97520265f2f231f2b35e15eb2fa04d2bd94d5a77abaf1e0e161010a990087f5b46ea988b2bc0512fda0fa923dadd6c45c5301d09483673265b5ab2e10f4ba520f6bbad564a5c3d5e27bdb080f7d20e13296a3181954c39c649c943ebe17df5c1f7aae0a8fe126c477585a5d4d648a0d008b6af5e8cd31be69a9296d4f3fd25ed86f221e4b93f65f5929967533624b9235750c30707550b58536d109a7131c5a5bbe4a5715567c12534aec7660761eebb9fae2891c774589b80e566ad557ddef7367196b7227ea9870ef09ddfec79d6b9319a6879b5205d76bf7aba5acf33afb59d17fc54e68383d6be5a08e9b66da53dcde008bb294b8582bd132cdcc49959fdbc21e52721880c8ad0352c79f03a43bbd84c4cdfdc6c529005e1e7cd9a349a7168a35569ba5dea818968d5a91466bd6e64e20bf62417198afc4e81c28dd77ed4028232398b52fbde86bc84f475b9016710ce2aabc11a06b4dbac901ec16cf365ca3f2d53813948a693a0f93e79c46ca5d5a6dca3d28ca50ad18bd13fca55059dd9b185f79f9c47196a4e81b2104bc460a051e02f2e8444f",
+      "keyId": "did:opena2a:authority:opena2a.org#key-1-pqc"
+    }
+  ],
+  "verifierState": {
+    "clockRfc3339": "2026-05-24T00:00:00Z",
+    "trustedIssuers": [
+      "did:opena2a:authority:opena2a.org"
+    ],
+    "publicKeys": [
+      {
+        "role": "issuer-primary",
+        "path": "vectors/issuer-primary.json",
+        "algorithm": "Ed25519",
+        "publicKeyHex": "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
+        "keyId": "did:opena2a:authority:opena2a.org#key-1"
+      },
+      {
+        "role": "issuer-cosigner-1",
+        "path": "vectors/issuer-cosigner-1.json",
+        "algorithm": "Ed25519",
+        "publicKeyHex": "3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c",
+        "keyId": "did:opena2a:authority:opena2a.org#key-2"
+      },
+      {
+        "role": "issuer-cosigner-2",
+        "path": "vectors/issuer-cosigner-2.json",
+        "algorithm": "Ed25519",
+        "publicKeyHex": "fc51cd8e6218a1a38da47ed00230f0580816ed13ba3303ac5deb911548908025",
+        "keyId": "did:opena2a:authority:opena2a.org#key-3"
+      },
+      {
+        "role": "issuer-primary-pqc",
+        "path": "vectors/mldsa65-seed.json",
+        "algorithm": "ML-DSA-65",
+        "publicKeyHex": "48683d91978e31eb3dddb8b0473482d2b88a5f625949fd8f58a561e696bd4c27d05b38dbb2edf01e664efd81be1ea893688ce68aa2d51c5958f8bbc6eb4e89ee67d2c0320954d57212cac7229ff1d6eaf03928bd51511f8d88d847736c7de2730d5978e5410713160978867711bf5539a0bfc4c350c2be572baf0ee2e2fb16ccfea08028d99ac49aebb75937ddce111cdab62fff3cea8ba2233d1e56fbc5c5a1e726de63fadd2af016b119177fa3d971a2d9277173fce55b67745af0b7c21d597dbeb93e6a32f341c49a5a8be9e825088d1f2aa45155d6c8ae15367e4eb003b8fdf7851071949739f9fff09023eaf45104d2a84a45906eed4671a44dc28d27987bb55df69e9e8561f61a80a72699503865fed9b7ee72a8e17a19c408144f4b29afef7031c3a6d8571610b42c9f421245a88f197e16812b031159b65b9687e5b3e934c5225ae98a79ba73d2b399d73510effad19e53b8450f0ba8fce1012fd98d260a74aaaa13fae249a006b1c34f5ba0b882f26378222fb36f2283c243f0ffeb5f1bb414a0a70d55e3d40a56b6cbc88ae1f03b7b2882d98deea28e145c9dedfd8eaf1cef2ed94a8b050f8964f46d1ea0d0c2a43e0dda6182adbf4f6ed175b6742257859bf22f3a417ecf1f9d89317b5e539d587af16b9e1313e04514ffa64ba8b3ff2b8321f8811cb3fb022c8f644e70a4b80a2fbfee604abb7379091ea8e6c5c74dfc0283666b40c0793870028204a136bf5da9568eb798d349038bdb0c11e03445e7847cb5069c75cf28ac601c7799d958210ddbcb226e51afef9f1de47b073873d6d3f97456bede085082e74a298b2cd48f4b3093155f366c8fa601c6af858dfa32c08491b2a29887f90335949a5d6edaa679882a3a95d6bf6d970a221f4b9d3d8cbf384af81aac95e2b3294e04789ac83727a5dc04559f96af41d8a053516feeeebc52746eb6ab2819e09108710d835f011fa63065872ad334d5cdffb2b2310507e92fc993ae317da97f4f309cdaf0f67ed99d90215576083849f953b246d7fedb3fdb67679850a5ad404e64147fb7cf4f6aeddd05afb4b834968d1fe88014960dce5d942236526e12a478d69e5fbe6970310b308c06845018cfc7b2ab430a13a6b1ac7bb02cccbb3d911ac2f11068613fbe029bfdce02cf5cd38950ed72c83944edfbc75615af87f864c051f3c55456c5412863a40c06d1dab562bdff0571b8d3c3917bbd300880bba5e998239b95fa91b7d6416d4f398b3adbcd30983ed3592b4d9ef7d4236fd00f50d98aa53a235ac4172720f77d96172672980cfe8ff7a5a702783edc2ba31b2259015a112fc7f468a9c2f9464039002d30ef678b4cb798bc116216bf7a9a7c18ba03b7b58fd07515d3115049d3614be7a07e744300750df1d2c58753389059eafc3d785ccdd31c07648bedc03a5c3b8ad46d064d59c13d57374729fc4e295362e2a5191204530428bc1522afa28ff5fe1655e304ca5bc8c27ad0e0c6a39dd4df28956c14b38cc93682cefe402bbd5e82d29c464e44eb5d37b48fc568dfe0cc6e8e16baea05e5135590f19294e73e8367b0216dbb815030b9de55913f08039c42351c59e5515dd5af8e089a15e625e8f6dee639386c46497d7a263288774de581a7de9629b41b4424141f978fb8331208efdec3c6e0de39bc57063f3dcd6c470373c08891ea29cbc7cc6d6483b8889083ace86aa7b51b1c2cfe6e2ad18d97ce36fbc56ea42fae97e6a7ac114864478c366df1ebb1e7b11a9098504fd5975bdf1f49dc70002b63c1739a9d263fbad4073f6a9f6c2b8af4b4c332a103a0cffa5deeb2d062ca3c215fd360026be7c5164f4a4424ef74948804d66f46487732c8202c795478647b4ea71d627c086024cca354a41f0877b38f19b3774ad2095c8da53b069e21c76ae2d2007e16719ed40080d334f7da52e9f5a5990439caf083a95b833f02ad10a08c1a6d0f260c007285bd4a2f47703a5aef465287d253b18ac22514316210ff566814b10f87a293d6f199d3c3959990d0c1268b4f50d5f9fcefbbf237bd0c28b80182d6659741f14f10bfbb21bba12ab620aa2396f56c0686b4ea9017990224216b2fe8ad76c4a9148eef9a86a3635a6aa77bc1dcfb6fba59a77dfda9b7530dc0ca8648c8d973738e01bab8f08b4905e84aa4641bd602410cd97520265f2f231f2b35e15eb2fa04d2bd94d5a77abaf1e0e161010a990087f5b46ea988b2bc0512fda0fa923dadd6c45c5301d09483673265b5ab2e10f4ba520f6bbad564a5c3d5e27bdb080f7d20e13296a3181954c39c649c943ebe17df5c1f7aae0a8fe126c477585a5d4d648a0d008b6af5e8cd31be69a9296d4f3fd25ed86f221e4b93f65f5929967533624b9235750c30707550b58536d109a7131c5a5bbe4a5715567c12534aec7660761eebb9fae2891c774589b80e566ad557ddef7367196b7227ea9870ef09ddfec79d6b9319a6879b5205d76bf7aba5acf33afb59d17fc54e68383d6be5a08e9b66da53dcde008bb294b8582bd132cdcc49959fdbc21e52721880c8ad0352c79f03a43bbd84c4cdfdc6c529005e1e7cd9a349a7168a35569ba5dea818968d5a91466bd6e64e20bf62417198afc4e81c28dd77ed4028232398b52fbde86bc84f475b9016710ce2aabc11a06b4dbac901ec16cf365ca3f2d53813948a693a0f93e79c46ca5d5a6dca3d28ca50ad18bd13fca55059dd9b185f79f9c47196a4e81b2104bc460a051e02f2e8444f",
+        "keyId": "did:opena2a:authority:opena2a.org#key-1-pqc"
+      }
+    ]
+  },
+  "expected": {
+    "verifyResult": "ACCEPT"
+  },
+  "atx": {
+    "id": "00000000-0000-0000-0000-000000000001",
+    "atcVersion": "1.1",
+    "agentId": "agent_conformance_test_001",
+    "agentDid": "did:opena2a:agent:agent_conformance_test_001",
+    "publisher": "opena2a-conformance",
+    "publisherDid": "did:opena2a:publisher:opena2a-conformance",
+    "version": "1.0.0",
+    "contentHash": "0000111122223333444455556666777788889999aaaabbbbccccddddeeeeffff",
+    "buildAttestation": "https://slsa.dev/provenance/v1#opena2a-conformance",
+    "transparencyLogIndex": 42,
+    "capabilities": [
+      "db:read",
+      "db:write"
+    ],
+    "declaredPurpose": {
+      "vocabVersion": "1",
+      "statement": "Processes customer billing inquiries and issues refunds up to a supervisor-set limit. 北京",
+      "category": "financial-operations",
+      "taskScopes": [
+        "billing:inquiry",
+        "billing:refund"
+      ],
+      "capabilityJustification": {
+        "db:read": [
+          "billing:inquiry"
+        ],
+        "db:write": [
+          "billing:refund"
+        ]
+      },
+      "autonomy": "supervised",
+      "dataScopes": [
+        "customer.billing",
+        "customer.contact"
+      ],
+      "egressScopes": [
+        "api.stripe.com",
+        "hooks.internal.acme.com"
+      ]
+    },
+    "behavioralProfile": {
+      "checksum": "sha256:ghi789",
+      "generatedAt": "2026-05-19T00:00:00Z",
+      "observationDays": 14
+    },
+    "scanSummary": {
+      "hma": "passed",
+      "criticalFindings": 0,
+      "highFindings": 0,
+      "secretless": "clean",
+      "cryptoServe": "no-weak-crypto",
+      "oasbLevel": "L1"
+    },
+    "trustScore": 87.5,
+    "trustLevel": 4,
+    "issuedAt": "2026-05-23T00:00:00Z",
+    "expiresAt": "2099-12-31T23:59:59Z",
+    "issuerDid": "did:opena2a:authority:opena2a.org",
+    "issuerChain": [
+      "did:opena2a:authority:opena2a.org-root",
+      "did:opena2a:authority:opena2a.org"
+    ],
+    "signatures": [
+      {
+        "keyId": "did:opena2a:authority:opena2a.org#key-1",
+        "algorithm": "Ed25519",
+        "value": "WnNouQbw65svVVSjvE4jNNSvr5cclCZ1NeTOIvXvg6cy9i6Pz/f9TBwH9xjIsmOn507F+EdIskklQyHNH57lBw=="
+      },
+      {
+        "keyId": "did:opena2a:authority:opena2a.org#key-1-pqc",
+        "algorithm": "ML-DSA-65",
+        "value": "8QrpbwWukdCORMJcMSGyjM0NZ6vs/Q4GiG+NYvQQK7ilp1jLpsgt+wAfWCdN8dvpZGA2PJvTiDjguoLMQlRbb2niaL2QWemj33CvPTuYcMyQwZV7w8bPs0hbkwSYVWMVvQ0unuuIhv7tlx7Xh0SbU6pXvlVGMnd5aQ7dP4JRryTbpalNe3INVTxmywpLlj6NSoumGCFhqw4G1lhMXxaC+GHOxYNjJrhfu73H+CFRIVE5Vc4/GN5SZ6GuzVgSD+wiYoXUA7Er13J46u5mHREyJqgGkZtgFVW2fXvZPcLhckK/d5sN23FudC6On+J88icQG7AtanZTPg/sLyvScoGNQ3rYHnSw99/PGxMKNjZah7+XLMarYFp9R0UIN1mquEi66gRMl7M05KA5AUnvnVMbj9IYX6sn/+z7a/US570qMrKWDY8W2KE/ySh1WVK7kNB2lyNKqUvDC4OVJ3UaS+GOtT7fOf35E3483uUYmq8pm+43d9dZllwvnw9nBhIGElUW2W1rr2L5AvL0uhk3qylwq57zQ8paSbOPM0uN2GyrFcexbpE8PDpWJAiNx3CzD2Ts0T2ENCRR2fwvGy+lAr+NKpNHyfvznzAGq7hY7G/IFu3hkKpz5LVFJhNrDSpgj2ZYqSsMMyR+JI5hsXRgb0dHonefjxiht+i4VdC+4La/XdHUn3bsWi6qd+F4TrwQA8fHIADDCz9EIpvUl8i6epuuTQw5Hg0UbCXflXXMnmCaBWjn5GtET3yory5SQFOMVorXq5iGtm+QaiISIZu2DyYWlzEJ7YAZaxvM8LzGAEY8HV0yn9Wdcaj5uS5wrHGSmKrKWxHzaoPO8D3I1XGm92iOMH8TdTLvU4wRNZyp4STgPZezxseJErbGeT4BOLXif4MIKPdgTpSGrA/CO8LPRd7sVUopVX+buMOf3zzLCSuiGI5s3Ly7MtM++qiBqayDXBGbcMSad/LrxFtrswHsBWKNKXg7yXcrdWTQTOgkaxQVMPNeDvgwxcIyYCFcGtBQqPFvl0XvzH01j5l0CUgbOE5V0DFGtap60ECnN04PSMBUU+zs8PcnwaO3u7V+QBPr1ShrwmtV3e3HPHCEakMFwdUlQsrkVZetEgTTifZJ1zeHJd3pD5Dy4rRJgmnZ3qTOb4DrNju7eDHdTcG18up5klu8OPHMLq6kmPWuCimPNo5t5uiTsAWkguJSkccKYc8F5BLV3aROaQC6YhNBTW3+BU4R/Po+Ou+zStfP20G0Y0MB/IElb1K0csgrbsJtsHqPZ8CYgReeP4Na8pfhAlQgFoXEjHasTH9HiJd09LaaB/1RgXp3J52yOHqDN05BePIMU5UzXTdFfZ5/p/mPJmO78owcb3rWi0R0f/FBRpDO6DBhDHDwmoVyXh3EFYCU9JjkGzDTi6XGq+jAFjPIrw3A5hcy+jQZeFDg85MzEWafl6y2cGjeJmxHxw5TB+V8kpIt7y9OZRUhNqIdBPxnvXWIxnMuhsWOWODsqus0A3ezJY/AdbvQTkkoU1XedrdG74aVegr/0SM4UQRmVzlrnln+ovZ5UT12yKIo9jNEpHHSW/Jz2C3zn0kRfVTzxQU08tBm/uKgQpwvQFg02+6ZZvvEUWFEHhqdLiXtBo7oHMDoOT0UOfU1d6dZFV/Fk6KIqOIuwPRLXLrYuDjBAIlh7bDSWb+JhExAZdPBNRSnkcCPiWNK0uFIYh/rJqAbeYZrz26/KOvknBOaYgDdxUCg2aIkA1EdcrABjqR0wejSjzXWbk1AtL+t+kPQia3lyuNQ8kPi7uvNvFwBHMDGEQs/GPoizW+OsZjX8Bv/acwsaMqgI461DT5y1/QinIg07TDvxMPH8e3Cwl4o1a/BBArEQBure5tv+zqqbjXt01os5LoYaLfJr2hGW/bMZx3rPXFFWbgNcpmie9wInmE3eL+CYqdGEa3DWb+60wzEh+lt7qmWJyLXYbOV2HytWfM8uJTxeRcTloZ+rmFN3Bn66vc7GvtM7uPyg2P90yK8eTNC8t+nsESNulflK10f6llOIG8UrYlVRu/aK7gGhDrSXjEFi8BQklaWiD3At9BKg8dfJpPaHdqH9qKHLzFv1Si5I3dg2oX//sRBhgoSw7iXfDTWr2LZ2loAXQ6R9Vc7sMETvIG6bM4qb0V8bvQ1j6kbwdYXsfN61QkYltO+b59+wBFydFpT2cItq46Uf3/uJSK8n7BSiiKSxzLlz8qxJGCBXtcaMR/sHac9fKq0xW8sjJ89tH3e3E6dqCbwefCzPCK7JfrNv0XGfa2lbzqdUUkh6BSFVt6kIi8xmYiX9GmBuRnysC4tDBEXmMiLmMVSfUchRqcbbYReC2pcTQQXVs9vIBKLR7CH7ZvFYTK/ZiYRAg4nwvX9Vf+qQYnFDIKVDLgwL/k9/e8HuhZNZ0paO8C4RmyZkay0LC8YMTZ7313d05RrTcbYHt6yLPKol3cyW80BWNlbYtfYmm/wQ+ZrdGqn/n/0OKjumRWdkqSHCI62iXx+fmPLKJJ6Mq0lp20wlFb+6YIi3NqkDOokyoBDo/s2L3pKprq/sl/M9JbThxv4hCKJRLSut1uHgn76TSiLL+KHTwngDVgd6ulS3iPPFelpBRqtvN+PiI9yzr9h3L0QFrV5ZlTJF/wJAEClIqW2EAc+F5/F5MDdplfxDM4m4pgHerv8MKayUUPnXeXjUVjovvQhsqXdnuoic8G115+AzhvUp3CZMUN4TRcZjITAO5pn0exBHBpH00Ct8TlU2uKOM6bxwWCyGFjUbm9JHMJPIRzs05hxVr7cFkDfSMd14nVyjuoee8F5yHq+gQZ25W14AP8qmeYyajBECsjcx3yZPoMFlOuo6b4/ybrlV7KSwW+uk0sn1Nr2uQ+9pJL4ovCkIA9iWKuY+h5g9XzRfvJmoDMfd3BnKEc7Wmvwo7u3Dl48iWPX641ct9Oj4u0EhgGftNdVtS6retgGYD03GdidOgwb/6QPyJgQHMGdBhoVOFpB86YgbOE+vvVM3kaOd57lCqfg2LGez1IocEvpc60soCDc5RT1HwwsQcXkJ6v0qqFE/31lBV1gnrw9bmYm7BxanlLVfzzFdcpLiG1uaftvDQjVkOuUaq/OpotXBDOczvjvMwGQwMkzT3YIUq0BK42dyad361RLQKeIBieTc8nivFkWbzFvEZ10ah0MFUwj5pvnqpzKWEUI6CnzzSFQs5xbVQ4+F/RbOze2hNHwC1/6UiSXg2i+y5fYYWa+DRSSLaDpS8ZeyzbHvII+GQ1mTTF5hP2QywH66zxKR3ua81CrGPXxJhF97vgtk+lK+ywg/dalrJlDj55Nj8nIvZMetvzcn7Q8TPNxQpO7VCHhXUsvk6OLidhAuWhF7TitNSZQDf4lCrUzjVTWkCsNE7zYXUdXoKtnK3DZPye2vz8qwos9NAyJtRHENTabEdjcbUBlbMdbNA7wUn0gjSNWmyovSrdaAErMtIByNZ11l+3n5L7hCPzDhhpaKfeor1TwUuzkBzzkV9mYGS1Y7muqZ449LO/R5/0FPZIP3y5wrtXnRlhI/a16X1Srl/UisY5AYm9GV4eTGYh/LwJOBT+rg/V0PLBtREArj0jg7c2GuRE82Q+PEeztkdfIOFuVYKFezc4SpBr52HMuMBgXiRu9H2LeQWhYCyy/vP7gjqS2BwgKJHsNC4IPLnfa6OMF4C4bIECNHly6zsNb5ieSL9cFRWpOvvXiKOK5lq4XaQbvy4+Kl5s/OqqNWigEIkl+xM5RJ9nksfRmHOs2qoNe3iBOUeu7W7R+No1as8gNgsCjeasXYm7NIx6x381lLn/ub7QukeoxXy3AKpx8DTipZlZVKohyd90mt4l9dDDy+Qs1uVifL3GdFsaBrgE9G3TRVH8E4LIcmB4AmMUm4UgaGkyUt7QpvY1Zyx6WxqatO6O86zq8Ejf4RMoH+YtCMIhZ9MFEqlozuw5JhqW5sfVVgD+QpkbHcGpyNja2CWCUq4RJINqQB7cZm0TH/uALHsckkGV7s0/QONvs0Ni8FmtTuWBsfpUgL8ilB9ytK+xdgtDx+Bv7Q+FI53mLbyNAqsW+AuTq4h3WEd0gI7wPbRVTgw5WNrsVw+otv37GqOVouA63Q2s3va7ceRUoxyMASXW3/UtOYsKIyzc/CnP0Lq5eCJAy7Wz7amrR0Liyvw6YgqR90NvcIgQ5xtzfgU2urBPxu05TcgANsbqI/OQC+vxQXSCoSjOadxWxTWJdwE9NXMLlt+b098+T6uPQS0NZaAM8WTVTBIKgLNago3+3bBTr7IEy7HZPSJXyKd1PPXl6FhJj7QgIrUtnvRx9Rj89yIOtdpISHa0+P0drfZeQ6DZFiZagpdLY+Pr8Aw5CfbrCXX+NpbfI4vj5AAAAAAAAAAAAAAAAAAAAAAAAAwkLFhwl"
+      }
+    ],
+    "revoked": false,
+    "createdAt": "2026-05-23T00:00:00Z"
+  }
+}

@@ -58,11 +58,6 @@ PASS  fixtures/v1_1-baseline-valid-hybrid.json
        observed: ACCEPT
        signatures: 2/2 valid (ed25519=true mldsa65=true)
        distinct signer authorities (step 7): 1; trustLevel 4 asserted
-PASS  fixtures/v1_1-baseline-valid.json
-       expected: ACCEPT
-       observed: ACCEPT
-       signatures: 1/1 valid (ed25519=true mldsa65=false)
-       distinct signer authorities (step 7): 1; trustLevel 4 asserted
 PASS  fixtures/v1_1-behavioral-profile-case-variant-member.json
        expected: REJECT [SIGNATURE_INVALID]
        observed: REJECT[SIGNATURE_INVALID: no signature covers behavioralProfile, which is not an object of exactly checksum (a string), generatedAt (a timestamp) and observationDays (an integer)]
@@ -78,10 +73,10 @@ PASS  fixtures/v1_1-behavioral-profile-not-object.json
 PASS  fixtures/v1_1-case-variant-member.json
        expected: REJECT [PARSE_ERROR]
        observed: REJECT[PARSE_ERROR: credential contains duplicate member "trustLevel" (strict parse: the whole ATX credential is a signed body; RFC 8259 §4 duplicate names are parser-divergent)]
-PASS  fixtures/v1_1-cosigner-named-not-signed.json
+PASS  fixtures/v1_1-cosigner-named-not-signed-hybrid.json
        expected: REJECT [INSUFFICIENT_SIGNER_AUTHORITIES]
        observed: REJECT[INSUFFICIENT_SIGNER_AUTHORITIES: required trust level 3 needs at least 2 distinct signer authorities, 1 verified (core.md section 1.3 step 7)]
-       signatures: 1/1 valid (ed25519=true mldsa65=false)
+       signatures: 2/2 valid (ed25519=true mldsa65=true)
        distinct signer authorities (step 7): 1; trustLevel 3 asserted
 PASS  fixtures/v1_1-crl-fresh-agent-absent-hybrid.json
        expected: ACCEPT
@@ -106,10 +101,10 @@ PASS  fixtures/v1_1-cross-issuer-key.json
 PASS  fixtures/v1_1-declared-purpose-array-injected.json
        expected: REJECT [SIGNATURE_INVALID]
        observed: REJECT[SIGNATURE_INVALID: Ed25519 signature "did:opena2a:authority:opena2a.org#key-1" did not verify against any configured public key]
-PASS  fixtures/v1_1-declared-purpose-empty-whitespace.json
+PASS  fixtures/v1_1-declared-purpose-empty-whitespace-hybrid.json
        expected: ACCEPT
        observed: ACCEPT
-       signatures: 1/1 valid (ed25519=true mldsa65=false)
+       signatures: 2/2 valid (ed25519=true mldsa65=true)
        distinct signer authorities (step 7): 1; trustLevel 4 asserted
 PASS  fixtures/v1_1-declared-purpose-integer-outside-range.json
        expected: REJECT [SIGNATURE_INVALID]
@@ -123,10 +118,10 @@ PASS  fixtures/v1_1-declared-purpose-integer-respelled-fraction.json
 PASS  fixtures/v1_1-declared-purpose-integer-respelled-upper-exponent.json
        expected: REJECT [SIGNATURE_INVALID]
        observed: REJECT[SIGNATURE_INVALID: no signature covers declaredPurpose: the number 1E3 is written with a fraction or an exponent part, not as an integer]
-PASS  fixtures/v1_1-declared-purpose-integer-signed.json
+PASS  fixtures/v1_1-declared-purpose-integer-signed-hybrid.json
        expected: ACCEPT
        observed: ACCEPT
-       signatures: 1/1 valid (ed25519=true mldsa65=false)
+       signatures: 2/2 valid (ed25519=true mldsa65=true)
        distinct signer authorities (step 7): 1; trustLevel 4 asserted
 PASS  fixtures/v1_1-declared-purpose-number-injected.json
        expected: REJECT [SIGNATURE_INVALID]
@@ -134,10 +129,10 @@ PASS  fixtures/v1_1-declared-purpose-number-injected.json
 PASS  fixtures/v1_1-declared-purpose-string-injected.json
        expected: REJECT [SIGNATURE_INVALID]
        observed: REJECT[SIGNATURE_INVALID: Ed25519 signature "did:opena2a:authority:opena2a.org#key-1" did not verify against any configured public key]
-PASS  fixtures/v1_1-declared-purpose-valid.json
+PASS  fixtures/v1_1-declared-purpose-valid-hybrid.json
        expected: ACCEPT
        observed: ACCEPT
-       signatures: 1/1 valid (ed25519=true mldsa65=false)
+       signatures: 2/2 valid (ed25519=true mldsa65=true)
        distinct signer authorities (step 7): 1; trustLevel 4 asserted
 PASS  fixtures/v1_1-dotless-i-member.json
        expected: REJECT [PARSE_ERROR]
@@ -148,6 +143,9 @@ PASS  fixtures/v1_1-dotted-capital-i-member.json
 PASS  fixtures/v1_1-duplicate-purpose-member.json
        expected: REJECT [PARSE_ERROR]
        observed: REJECT[PARSE_ERROR: credential contains duplicate member "category" (strict parse: the whole ATX credential is a signed body; RFC 8259 §4 duplicate names are parser-divergent)]
+PASS  fixtures/v1_1-ed25519-only.json
+       expected: REJECT [SIGNATURE_INVALID]
+       observed: REJECT[SIGNATURE_INVALID: atcVersion 1.1 credential declares no ML-DSA-65 signature (a 1.1 credential requires an ML-DSA-65 entry beside its Ed25519 entry)]
 PASS  fixtures/v1_1-hybrid-mldsa-tampered.json
        expected: REJECT [SIGNATURE_INVALID]
        observed: REJECT[SIGNATURE_INVALID: ML-DSA-65 signature "did:opena2a:authority:opena2a.org#key-1-pqc" did not verify against any configured public key]
@@ -157,25 +155,25 @@ PASS  fixtures/v1_1-hybrid-pq-only.json
 PASS  fixtures/v1_1-integer-outside-exact-range.json
        expected: REJECT [SIGNATURE_INVALID]
        observed: REJECT[SIGNATURE_INVALID: no signature covers scanSummary.criticalFindings: the integer 9007199254740993 is outside the I-JSON exact range, -(2^53-1) to 2^53-1]
-PASS  fixtures/v1_1-no-transparency-log-index.json
+PASS  fixtures/v1_1-no-transparency-log-index-hybrid.json
        expected: ACCEPT
        observed: ACCEPT
-       signatures: 1/1 valid (ed25519=true mldsa65=false)
+       signatures: 2/2 valid (ed25519=true mldsa65=true)
        distinct signer authorities (step 7): 1; trustLevel 4 asserted
-PASS  fixtures/v1_1-one-authority-threshold-keys.json
+PASS  fixtures/v1_1-one-authority-threshold-keys-hybrid.json
        expected: REJECT [INSUFFICIENT_SIGNER_AUTHORITIES]
        observed: REJECT[INSUFFICIENT_SIGNER_AUTHORITIES: required trust level 3 needs at least 2 distinct signer authorities, 1 verified (core.md section 1.3 step 7)]
-       signatures: 3/3 valid (ed25519=true mldsa65=false)
+       signatures: 4/4 valid (ed25519=true mldsa65=true)
        distinct signer authorities (step 7): 1; trustLevel 3 asserted
-PASS  fixtures/v1_1-one-key-under-two-dids.json
+PASS  fixtures/v1_1-one-key-under-two-dids-hybrid.json
        expected: REJECT [INSUFFICIENT_SIGNER_AUTHORITIES]
        observed: REJECT[INSUFFICIENT_SIGNER_AUTHORITIES: required trust level 3 needs at least 2 distinct signer authorities, 1 verified (core.md section 1.3 step 7)]
-       signatures: 2/2 valid (ed25519=true mldsa65=false)
+       signatures: 3/3 valid (ed25519=true mldsa65=true)
        distinct signer authorities (step 7): 1; trustLevel 3 asserted
-PASS  fixtures/v1_1-own-key-labelled-as-cosigner.json
+PASS  fixtures/v1_1-own-key-labelled-as-cosigner-hybrid.json
        expected: REJECT [INSUFFICIENT_SIGNER_AUTHORITIES]
        observed: REJECT[INSUFFICIENT_SIGNER_AUTHORITIES: required trust level 3 needs at least 2 distinct signer authorities, 1 verified (core.md section 1.3 step 7)]
-       signatures: 2/2 valid (ed25519=true mldsa65=false)
+       signatures: 3/3 valid (ed25519=true mldsa65=true)
        distinct signer authorities (step 7): 1; trustLevel 3 asserted
 PASS  fixtures/v1_1-scan-summary-case-variant-member.json
        expected: REJECT [SIGNATURE_INVALID]
@@ -195,10 +193,10 @@ PASS  fixtures/v1_1-tampered-capabilities.json
 PASS  fixtures/v1_1-tampered-declared-purpose.json
        expected: REJECT [SIGNATURE_INVALID]
        observed: REJECT[SIGNATURE_INVALID: Ed25519 signature "did:opena2a:authority:opena2a.org#key-1" did not verify against any configured public key]
-PASS  fixtures/v1_1-two-authority-cosignature.json
+PASS  fixtures/v1_1-two-authority-cosignature-hybrid.json
        expected: ACCEPT
        observed: ACCEPT
-       signatures: 2/2 valid (ed25519=true mldsa65=false)
+       signatures: 3/3 valid (ed25519=true mldsa65=true)
        distinct signer authorities (step 7): 2; trustLevel 3 asserted
 PASS  fixtures/v1_1-untrusted-chain-authority.json
        expected: REJECT [SIGNATURE_INVALID]

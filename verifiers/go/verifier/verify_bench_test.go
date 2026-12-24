@@ -7,15 +7,15 @@ import (
 )
 
 // benchmarkFixtures names the fixtures BenchmarkVerify times, each read from
-// fixtures/<name>.json: the baseline credential of ATX v1.0 and of v1.1, each
-// signed with Ed25519 alone and with Ed25519 plus ML-DSA-65 (the -hybrid
-// names). The Python reference verifier's benchmark,
+// fixtures/<name>.json: the baseline credential of ATX v1.0, signed with
+// Ed25519 alone and with Ed25519 plus ML-DSA-65 (the -hybrid name), and that
+// of v1.1, which carries both signatures: a v1.1 credential signed with
+// Ed25519 alone is rejected, so there is none to time. The Python reference verifier's benchmark,
 // verifiers/python/bench_verify.py, times the same fixtures under the same
 // names, and scripts/test_bench_report.py holds the two lists equal.
 var benchmarkFixtures = []string{
 	"baseline-valid",
 	"baseline-valid-hybrid",
-	"v1_1-baseline-valid",
 	"v1_1-baseline-valid-hybrid",
 }
 

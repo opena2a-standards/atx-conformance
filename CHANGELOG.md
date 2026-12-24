@@ -15,6 +15,47 @@ and stability" says they should not.
 
 ### Added
 
+- Both reference verifiers reject a credential whose `atcVersion` is 1.1
+  and that declares no ML-DSA-65 signature, as `SIGNATURE_INVALID`, whether
+  or not the signatures it declares verify
+  (opena2a-standards/atx-spec#44; core.md §1.3 step 5 and §13,
+  Cryptographic agility). `signatures` is outside the signed bytes, so
+  until now deleting the ML-DSA-65 entry of a hybrid credential left a
+  credential both verifiers accepted. `atcVersion` 1.0 is not constrained.
+  The rule changes the verdict ten fixtures pinned, and a fixture whose
+  expected outcome changes ships under a new name, so ten fixture names
+  leave the suite and ten enter it; the count stays at 58, with 12 pinned
+  ACCEPT where there were 13:
+  - `fixtures/v1_1-ed25519-only.json`, MUST-REJECT, is the
+    `v1_1-baseline-valid-hybrid.json` credential with its ML-DSA-65 entry
+    deleted. It carries the credential and the Ed25519 signature of
+    `v1_1-baseline-valid.json`, which pinned ACCEPT and is removed.
+  - `v1_1-declared-purpose-valid-hybrid.json`,
+    `v1_1-declared-purpose-empty-whitespace-hybrid.json`,
+    `v1_1-declared-purpose-integer-signed-hybrid.json`,
+    `v1_1-no-transparency-log-index-hybrid.json` and
+    `v1_1-two-authority-cosignature-hybrid.json`, MUST-ACCEPT, are the
+    fixtures of those names without `-hybrid`, which are removed, each
+    with an ML-DSA-65 signature over the same `JCS(TBS)` beside its
+    Ed25519 signatures and the ML-DSA-65 key in its verifier state.
+  - `v1_1-cosigner-named-not-signed-hybrid.json`,
+    `v1_1-one-authority-threshold-keys-hybrid.json`,
+    `v1_1-one-key-under-two-dids-hybrid.json` and
+    `v1_1-own-key-labelled-as-cosigner-hybrid.json`, MUST-REJECT as
+    `INSUFFICIENT_SIGNER_AUTHORITIES`, replace the fixtures of those names
+    without `-hybrid` the same way, so step 5 passes them and they still
+    pin the count of §1.3 step 7.
+
+  `fixtures/threshold-2of3-cosignature.json` changes in its `description`
+  only, which names one of the renamed fixtures. The other `v1_1-*`
+  fixtures that pin a rejection still carry Ed25519 signatures only. Each
+  is rejected with the category it pins, at a rule that comes before the
+  new one, but a verifier that lacks the rule such a fixture pins now
+  still rejects it for declaring no ML-DSA-65 entry; hybrid versions of
+  those fixtures are not in this change. `cmd/atx-export` still signs a
+  native 1.1 credential with Ed25519 alone. The benchmarks time three
+  fixtures, there being no accepted 1.1 credential signed with Ed25519
+  alone.
 - A MUST-ACCEPT fixture built by the generator,
   `fixtures/threshold-2of3-required-met.json`, pins a signature threshold
   that its credential meets (#409). It is the credential of

@@ -320,10 +320,11 @@ Depends on:
 
 Each reference verifier carries a benchmark that times the verification of
 one credential: the strict parse of its `atx` member, the checks and every
-signature it declares. Both time the same fixtures, the baseline credential
-of ATX v1.0 and of v1.1, each signed with Ed25519 alone and with Ed25519
-plus ML-DSA-65: `baseline-valid`, `baseline-valid-hybrid`,
-`v1_1-baseline-valid` and `v1_1-baseline-valid-hybrid`. Each reads its
+signature it declares. Both time the same fixtures: the baseline credential
+of ATX v1.0, signed with Ed25519 alone and with Ed25519 plus ML-DSA-65,
+and that of v1.1, which carries both signatures, a v1.1 credential signed
+with Ed25519 alone being rejected: `baseline-valid`,
+`baseline-valid-hybrid` and `v1_1-baseline-valid-hybrid`. Each reads its
 fixture before its timing starts, so reading the file is not timed, and
 first requires the verifier to accept the credential. The Go benchmark,
 `BenchmarkVerify` in `verifiers/go/verifier/verify_bench_test.go`, times

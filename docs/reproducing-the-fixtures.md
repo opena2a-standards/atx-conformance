@@ -63,9 +63,9 @@ The generator:
    changes the field or signature it tampers with after this step, so its
    signature covers the original bytes. Two fixtures relabel a signature
    entry after this step, which the signed payload does not cover:
-   `v1_1-one-key-under-two-dids.json` carries the primary key's signature a
+   `v1_1-one-key-under-two-dids-hybrid.json` carries the primary key's signature a
    second time under the `keyId` `partner.example#key-2`, and
-   `v1_1-own-key-labelled-as-cosigner.json` carries the signature of the
+   `v1_1-own-key-labelled-as-cosigner-hybrid.json` carries the signature of the
    primary authority's `#key-2` under the `keyId` `partner.example#key-1`.
 7. Marshals each fixture to byte-stable JSON (`encoding/json` with 2-space
    indent, fields in struct-declaration order).

@@ -491,6 +491,10 @@ func stepRefuse() Step {
 			if err != nil {
 				return "", err
 			}
+			if n == 0 {
+				return fmt.Sprintf("This suite pins the ATX spec at commit %s. Its verifiers reject a v1.1 "+
+					"credential signed with Ed25519 only, as the newer spec text requires.", pin), nil
+			}
 			return fmt.Sprintf("This suite pins the ATX spec at commit %s and still accepts %d v1.1 "+
 				"fixtures signed with Ed25519 only, which the newer spec text forbids.", pin, n), nil
 		},

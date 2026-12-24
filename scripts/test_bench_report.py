@@ -43,7 +43,7 @@ KEYS = ["verifier", "benchmark", "msPerOp", "calls", "commit", "uncommittedChang
 FIELD = re.compile(r'(\w+)=("(?:[^"\\]|\\.)*"|[^ "]+)(?: |$)')
 # The fixtures both benchmarks time, as the docs and both benchmark files
 # name them.
-FIXTURES = ["baseline-valid", "baseline-valid-hybrid", "v1_1-baseline-valid", "v1_1-baseline-valid-hybrid"]
+FIXTURES = ["baseline-valid", "baseline-valid-hybrid", "v1_1-baseline-valid-hybrid"]
 PYTHON_RUNTIME = platform.python_implementation().lower() + platform.python_version()
 # Output in the forms go test -bench and bench_verify.py write.
 GO_OUTPUT = (

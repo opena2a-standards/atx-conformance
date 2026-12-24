@@ -31,7 +31,8 @@ Spec coverage:
   - Ed25519 and ML-DSA-65 (FIPS 204) hybrid signature verification over the
     same canonical payload (every declared signature must verify and at
     least one must be present; an ML-DSA-65 signature needs a verifying
-    Ed25519 companion; with requiredSignatures set in the verifier state,
+    Ed25519 companion; a credential whose atcVersion is 1.1 must declare
+    an ML-DSA-65 signature; with requiredSignatures set in the verifier state,
     the Ed25519 signatures must verify under at least that many distinct
     keys, the k-of-n threshold of core.md section 3.1 step 8), expiry,
     revocation (the credential's revoked flag, the agent's entry on the
@@ -227,6 +228,13 @@ except ImportError:
 
 # ML-DSA-65 public key size per FIPS 204 (32-byte rho + 6 x 320-byte t1).
 MLDSA65_PUBLIC_KEY_SIZE = 1952
+
+# The reason for a 1.1 credential that declares no ML-DSA-65 entry. The Go
+# reference verifier writes the same line.
+MISSING_MLDSA65_REASON = (
+    "atcVersion 1.1 credential declares no ML-DSA-65 signature "
+    "(a 1.1 credential requires an ML-DSA-65 entry beside its Ed25519 entry)"
+)
 
 
 SUPPORTED_ATC_VERSION = "1.0"
@@ -1763,6 +1771,22 @@ def verify_fixture(fixture: dict[str, Any]) -> VerifyResult:
         return VerifyResult(
             reject_category="SIGNATURE_INVALID",
             reason="ML-DSA-65 signature declared without a verifying Ed25519 signature (an ML-DSA-65 entry requires an Ed25519 companion)",
+        )
+
+    # Required suites under atcVersion 1.1 (core.md section 1.3 step 5 and
+    # section 13, Cryptographic agility): a 1.1 credential that declares no
+    # ML-DSA-65 entry is a signature failure, whether or not the entries it
+    # declares verify. signatures is outside the signed bytes, so a relay
+    # that deletes the ML-DSA-65 entry of a hybrid credential would otherwise
+    # leave an accepted one (fixtures/v1_1-ed25519-only.json). The check is
+    # on the declared set. atcVersion 1.0 is frozen legacy and is not
+    # constrained.
+    if atx["atcVersion"] == "1.1" and not any(
+        sig["algorithm"] == "ML-DSA-65" for sig in atx["signatures"]
+    ):
+        return VerifyResult(
+            reject_category="SIGNATURE_INVALID",
+            reason=MISSING_MLDSA65_REASON,
         )
 
     # Signature threshold (core.md section 3.1 step 8, cosignatures from 2 of
