@@ -2154,6 +2154,17 @@ class GoTrustScoreAsWritten(unittest.TestCase):
         self.assertEqual(v10.decode("utf-8").split("|")[7], "87.500000")
         self.assertEqual(_projection_at(("trustScore",), literal)["trustScore"], "87.500000")
 
+    def test_shipped_fixture(self):
+        # The v1.1 baseline with its trustScore, 87.5, written with 903
+        # digits (TestTrustScoreLongLiteralFixture in the Go verifier).
+        literal = "875" + "0" * 899 + "1e-901"
+        path = ROOT / "fixtures" / "v1_1-trust-score-long-literal-hybrid.json"
+        self.assertEqual(path.read_text(encoding="utf-8").count(f'    "trustScore": {literal},\n'), 1)
+        self.assertEqual(json.loads(path.read_text(encoding="utf-8"))["atx"],
+                         json.loads(BASELINE_V11.read_text(encoding="utf-8"))["atx"])
+        got = verify.verify_fixture(verify.load_fixture(path))
+        self.assertTrue(got.accepted, got.reason)
+
 
 class GoUndecodableProjection(unittest.TestCase):
     # The verdict alone does not tell a null behavioralProfile from any other

@@ -61,8 +61,11 @@ The generator:
    those signatures (`hybrid-pq-only.json` and `v1_1-hybrid-pq-only.json`
    carry the ML-DSA-65 signature alone). A fixture that tests tampering
    changes the field or signature it tampers with after this step, so its
-   signature covers the original bytes. Two fixtures relabel a signature
-   entry after this step, which the signed payload does not cover:
+   signature covers the original bytes.
+   `v1_1-trust-score-long-literal-hybrid.json` has its `trustScore`, 87.5,
+   written after this step as a 903-digit literal whose value formats to the
+   signed `87.500000`, so its signatures cover it. Two fixtures relabel a
+   signature entry after this step, which the signed payload does not cover:
    `v1_1-one-key-under-two-dids-hybrid.json` carries the primary key's signature a
    second time under the `keyId` `partner.example#key-2`, and
    `v1_1-own-key-labelled-as-cosigner-hybrid.json` carries the signature of the

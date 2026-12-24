@@ -15,6 +15,28 @@ and stability" says they should not.
 
 ### Added
 
+- A MUST-ACCEPT fixture built by the generator,
+  `fixtures/v1_1-trust-score-long-literal-hybrid.json`, pins how a verifier
+  reads a `trustScore` written with more digits than a float64 holds (#308).
+  It is the `v1_1-baseline-valid-hybrid.json` credential, both signatures
+  byte for byte, with its 87.5 written as `875`, 899 zeros, `1` and
+  `e-901`: 903 digits whose value is 87.5 plus 10^-901. The signed payload
+  carries `trustScore` with six fractional digits (core.md §1.3a.2 rule 3),
+  `87.500000` whether that value is rounded to a float64 first or formatted
+  from every digit written. Both reference verifiers accept it and print the
+  same bytes. `strconv.ParseFloat` in go1.26.3 reads the literal as
+  8.75e-102, which formats to `0.000000`, so a verifier that reads
+  `trustScore` with it rejects the credential as `SIGNATURE_INVALID`.
+  No existing fixture's bytes change; the manifest
+  gains one line, and `conformance.json` and the capture under
+  `docs/captures/` are regenerated. The fixture counts in README.md,
+  COSIGNERS.md, CONTRIBUTING.md, `docs/` and the interop kit's tests go up
+  by one. `atx-export --form vc` refuses to re-sign the fixture's
+  credential, since RFC 8785 writes its `trustScore` as 87.5, and a test
+  pins that reason. `scripts/test_trust_score_long_literal.py` holds the
+  fixture to the literal and to the baseline, and its lines in
+  `MANIFEST.sha256` and `conformance.json` to the fixture, and runs both
+  reference verifiers on it.
 - Both reference verifiers reject a credential whose `atcVersion` is 1.1
   and that declares no ML-DSA-65 signature, as `SIGNATURE_INVALID`, whether
   or not the signatures it declares verify
