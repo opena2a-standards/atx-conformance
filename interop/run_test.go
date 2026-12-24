@@ -15,13 +15,13 @@ import (
 )
 
 // The fixture counts conformance.json holds at this commit, which the
-// self-tests' buckets follow: 58 fixtures, 13 that must be accepted and 45
+// self-tests' buckets follow: 58 fixtures, 12 that must be accepted and 46
 // that must be rejected. A change to the fixture set changes them here, in
 // the same commit as the README's counts.
 const (
 	fixturesAtThisCommit   = 58
-	mustAcceptAtThisCommit = 13
-	mustRejectAtThisCommit = 45
+	mustAcceptAtThisCommit = 12
+	mustRejectAtThisCommit = 46
 )
 
 // fixedEnv is a runEnv with a fixed clock and a pseudo-version build.
@@ -144,7 +144,7 @@ func TestSelfTest3AlwaysAcceptIsCaught(t *testing.T) {
 	if code != 1 {
 		t.Errorf("exit %d, want 1\n%s", code, out)
 	}
-	want := "Verifier always ACCEPT answered 58 of 58 ATX credentials and agreed with the answer key on 13; it accepted 45 that must fail and rejected 0 that must pass."
+	want := "Verifier always ACCEPT answered 58 of 58 ATX credentials and agreed with the answer key on 12; it accepted 46 that must fail and rejected 0 that must pass."
 	if rep.InteropNote != want {
 		t.Errorf("interop note = %q, want %q", rep.InteropNote, want)
 	}
@@ -168,11 +168,11 @@ func TestSelfTestAlwaysRejectIsCaught(t *testing.T) {
 		t.Fatal(err)
 	}
 	checkSummary(t, rep.Summary, Summary{Agree: mustRejectAtThisCommit, RejectedMustPass: mustAcceptAtThisCommit})
-	want := "Verifier always REJECT answered 58 of 58 ATX credentials and agreed with the answer key on 45; it accepted 0 that must fail and rejected 13 that must pass."
+	want := "Verifier always REJECT answered 58 of 58 ATX credentials and agreed with the answer key on 46; it accepted 0 that must fail and rejected 12 that must pass."
 	if rep.InteropNote != want {
 		t.Errorf("interop note = %q, want %q", rep.InteropNote, want)
 	}
-	for _, line := range []string{" 45  agree\n", "  0  accepted what must fail\n", " 13  rejected what must pass\n", "  0  couldn't read\n"} {
+	for _, line := range []string{" 46  agree\n", "  0  accepted what must fail\n", " 12  rejected what must pass\n", "  0  couldn't read\n"} {
 		if !strings.Contains(out, line) {
 			t.Errorf("stdout lacks %q", line)
 		}
@@ -181,7 +181,7 @@ func TestSelfTestAlwaysRejectIsCaught(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(md), "| Rejected what must pass | 13 |") {
+	if !strings.Contains(string(md), "| Rejected what must pass | 12 |") {
 		t.Errorf("the Markdown report's count is wrong:\n%s", md)
 	}
 	mustPass := 0
@@ -256,7 +256,7 @@ func TestReportRecordsTheRun(t *testing.T) {
 			t.Errorf("the limit %q is not said before the first fixture runs", limit)
 		}
 	}
-	for _, want := range []string{" 13  agree\n", " 45  accepted what must fail\n", "  0  rejected what must pass\n", "  0  couldn't read\n", "For the interop note: " + rep.InteropNote, "suite commit 7fec04045590"} {
+	for _, want := range []string{" 12  agree\n", " 46  accepted what must fail\n", "  0  rejected what must pass\n", "  0  couldn't read\n", "For the interop note: " + rep.InteropNote, "suite commit 7fec04045590"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("stdout lacks %q", want)
 		}

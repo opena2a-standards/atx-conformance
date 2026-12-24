@@ -15,6 +15,10 @@
 // Spec it implements:
 //   - ATX §1.1 schema, atcVersion "1.0" and "1.1" (https://github.com/opena2a-standards/atx-spec/blob/e89bed94ca0a7308e2d6915e384be4c89d3a67df/core.md)
 //   - AIP §3 Hybrid Ed25519 + ML-DSA-65 (mandate at v1)
+//   - Required suites: a credential whose atcVersion is "1.1" and that
+//     declares no ML-DSA-65 signature is SIGNATURE_INVALID, whether or not
+//     the signatures it declares verify (core.md §1.3 step 5 and §13,
+//     Cryptographic agility). atcVersion "1.0" is not constrained.
 //   - Canonicalization: v1.0 signs the pipe-delimited 11-field string matching
 //     opena2a-registry/pkg/atcverify/verify.go canonicalPayload() VERBATIM;
 //     v1.1 signs JCS(TBS), the RFC 8785 form of the to-be-signed projection
@@ -1496,6 +1500,21 @@ func verifySignatures(a *atx, state verifierState) result {
 		}
 	}
 
+	// Required suites under atcVersion 1.1 (core.md section 1.3 step 5 and
+	// section 13, Cryptographic agility): a 1.1 credential that declares no
+	// ML-DSA-65 entry is a signature failure, whether or not the entries it
+	// declares verify. signatures is outside the signed bytes, so a relay
+	// that deletes the ML-DSA-65 entry of a hybrid credential would otherwise
+	// leave an accepted one (fixtures/v1_1-ed25519-only.json). The check is
+	// on the declared set. atcVersion 1.0 is frozen legacy and is not
+	// constrained.
+	if a.ATCVersion == "1.1" && !declaresAlgorithm(a.Signatures, "ML-DSA-65") {
+		return result{
+			RejectCategory: "SIGNATURE_INVALID",
+			Reason:         missingMLDSA65Reason,
+		}
+	}
+
 	// Signature threshold (core.md section 3.1 step 8, cosignatures from 2 of
 	// 3 key holders): with requiredSignatures set, the declared Ed25519
 	// signatures must have verified under at least that many distinct keys.
@@ -1531,6 +1550,21 @@ func verifySignatures(a *atx, state verifierState) result {
 	// Step 8: all checks passed.
 	res.Accepted = true
 	return res
+}
+
+// missingMLDSA65Reason is the reason for a 1.1 credential that declares no
+// ML-DSA-65 entry. The Python reference verifier writes the same line.
+const missingMLDSA65Reason = "atcVersion 1.1 credential declares no ML-DSA-65 signature (a 1.1 credential requires an ML-DSA-65 entry beside its Ed25519 entry)"
+
+// declaresAlgorithm reports whether any declared signature entry names
+// algorithm, compared as written.
+func declaresAlgorithm(sigs []signature, algorithm string) bool {
+	for _, sig := range sigs {
+		if sig.Algorithm == algorithm {
+			return true
+		}
+	}
+	return false
 }
 
 // indexPublicKeys splits the verifier's configured public keys by algorithm,

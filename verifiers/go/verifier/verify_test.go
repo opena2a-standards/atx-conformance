@@ -8,11 +8,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/cloudflare/circl/sign/mldsa/mldsa65"
 	"io"
 	"io/fs"
 	"math/big"
 	"os"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"runtime/debug"
 	"slices"
@@ -748,7 +750,7 @@ func TestRepeatedFixtureMemberIsALoadError(t *testing.T) {
 		head := bytes.TrimRight(b[:bytes.LastIndexByte(b, '}')], " \t\r\n")
 		return []byte(string(head) + ",\n  " + member + "\n}\n")
 	}
-	issuer, v11 := read("wrong-issuer.json"), read("v1_1-baseline-valid.json")
+	issuer, v11 := read("wrong-issuer.json"), read("v1_1-baseline-valid-hybrid.json")
 	category := with(issuer, "expected", `{"verifyResult": "REJECT", "rejectCategory": "SIGNATURE_INVALID"}`)
 	reason := with(issuer, "expected", `{"verifyResult": "REJECT", "reasonContains": "zz-not-in-reason"}`)
 	var state struct {
@@ -757,10 +759,10 @@ func TestRepeatedFixtureMemberIsALoadError(t *testing.T) {
 		} `json:"verifierState"`
 	}
 	if err := json.Unmarshal(v11, &state); err != nil || state.VerifierState.ClockRFC3339 == "" {
-		t.Fatalf("v1_1-baseline-valid.json holds no clockRfc3339 (%v)", err)
+		t.Fatalf("v1_1-baseline-valid-hybrid.json holds no clockRfc3339 (%v)", err)
 	}
 	clock := `"verifierState": {"clockRfc3339": "` + state.VerifierState.ClockRFC3339 + `"}`
-	// v1_1-baseline-valid.json with clockRfc3339 written again, with the same
+	// v1_1-baseline-valid-hybrid.json with clockRfc3339 written again, with the same
 	// value, after the last member of its one verifierState.
 	nested := with(v11, "verifierState", string(appended(raw(v11, "verifierState"),
 		`"clockRfc3339": "`+state.VerifierState.ClockRFC3339+`"`)))
@@ -971,9 +973,9 @@ func TestDuplicateAfterOutOfRangeNumberRejects(t *testing.T) {
 		fixture string
 		prefix  string
 	}{
-		{repoRoot + "/fixtures/v1_1-baseline-valid.json", `"zzz":1e400,"trustLevel":1,`},
-		{repoRoot + "/fixtures/v1_1-baseline-valid.json", `"zzz":1e300,"trustLevel":1,`},
-		{repoRoot + "/fixtures/v1_1-baseline-valid.json", `"zzz":1` + strings.Repeat("0", 400) + `,"trustLevel":1,`},
+		{repoRoot + "/fixtures/v1_1-baseline-valid-hybrid.json", `"zzz":1e400,"trustLevel":1,`},
+		{repoRoot + "/fixtures/v1_1-baseline-valid-hybrid.json", `"zzz":1e300,"trustLevel":1,`},
+		{repoRoot + "/fixtures/v1_1-baseline-valid-hybrid.json", `"zzz":1` + strings.Repeat("0", 400) + `,"trustLevel":1,`},
 		{repoRoot + "/fixtures/baseline-valid.json", `"declaredPurpose":1e400,"trustLevel":1,`},
 	}
 	for _, c := range cases {
@@ -1040,7 +1042,7 @@ func credentialMember(t *testing.T, f fixture, name string) json.RawMessage {
 // and its first such character, written in ASCII, as the Python verifier
 // writes it (GO_NON_ASCII_NAME_VERDICTS in verifiers/python/test_verify.py).
 // The first two cases were ACCEPT before the check (atx-conformance#284):
-// fixtures/v1_1-baseline-valid.json with U+0130 followed by d, or U+0131
+// fixtures/v1_1-baseline-valid-hybrid.json with U+0130 followed by d, or U+0131
 // followed by ssuedAt, added, which Java 25's String.equalsIgnoreCase
 // compares equal to id and issuedAt and foldKey keeps apart. The controls
 // keep the verdict they had: a name in an object the verifier does not
@@ -1163,14 +1165,18 @@ func topLevelNames(t *testing.T, raw json.RawMessage) []string {
 // TestSuitePinsMemberNamesOutsidePrintableASCII pins the two shipped fixtures
 // that hold a verifier to the rule above, one per spelling from
 // atx-conformance#284: each is the credential of
-// fixtures/v1_1-baseline-valid.json with one member added directly after the
+// fixtures/v1_1-ed25519-only.json with one member added directly after the
 // member its name spells, and that member is the only difference. The
 // verifier rejects each naming the added member. With the strict parse
 // lifted its signature verifies (TestEarlyRejectFixturesCarryValidSignatures),
 // so a verifier without the rule accepts it.
 func TestSuitePinsMemberNamesOutsidePrintableASCII(t *testing.T) {
+	edOnly, err := loadFixture(repoRoot + "/fixtures/v1_1-ed25519-only.json")
+	if err != nil {
+		t.Fatal(err)
+	}
 	var baseline map[string]json.RawMessage
-	if err := json.Unmarshal(v11Baseline(t).ATX, &baseline); err != nil {
+	if err := json.Unmarshal(edOnly.ATX, &baseline); err != nil {
 		t.Fatal(err)
 	}
 	want, err := json.Marshal(baseline)
@@ -1202,7 +1208,7 @@ func TestSuitePinsMemberNamesOutsidePrintableASCII(t *testing.T) {
 		}
 		delete(credential, c.added)
 		if got, err := json.Marshal(credential); err != nil || !bytes.Equal(got, want) {
-			t.Errorf("%s: without %q its credential is not that of fixtures/v1_1-baseline-valid.json (%v)", c.file, c.added, err)
+			t.Errorf("%s: without %q its credential is not that of fixtures/v1_1-ed25519-only.json (%v)", c.file, c.added, err)
 		}
 	}
 }
@@ -1696,11 +1702,11 @@ func TestStep7SignerAuthorityCount(t *testing.T) {
 		authorities int
 		accepted    bool
 	}{
-		{"v1_1-two-authority-cosignature.json", 2, true},
-		{"v1_1-cosigner-named-not-signed.json", 1, false},
-		{"v1_1-one-authority-threshold-keys.json", 1, false},
-		{"v1_1-one-key-under-two-dids.json", 1, false},
-		{"v1_1-own-key-labelled-as-cosigner.json", 1, false},
+		{"v1_1-two-authority-cosignature-hybrid.json", 2, true},
+		{"v1_1-cosigner-named-not-signed-hybrid.json", 1, false},
+		{"v1_1-one-authority-threshold-keys-hybrid.json", 1, false},
+		{"v1_1-one-key-under-two-dids-hybrid.json", 1, false},
+		{"v1_1-own-key-labelled-as-cosigner-hybrid.json", 1, false},
 		{"threshold-2of3-cosignature.json", 1, true},
 	}
 	for _, c := range cases {
@@ -1763,10 +1769,10 @@ func TestSuiteCatchesStep7BlindVerifier(t *testing.T) {
 	}
 	sort.Strings(caughtBy)
 	want := []string{
-		"atx-v1_1/cosigner-named-not-signed",
-		"atx-v1_1/one-authority-threshold-keys",
-		"atx-v1_1/one-key-under-two-dids",
-		"atx-v1_1/own-key-labelled-as-cosigner",
+		"atx-v1_1/cosigner-named-not-signed-hybrid",
+		"atx-v1_1/one-authority-threshold-keys-hybrid",
+		"atx-v1_1/one-key-under-two-dids-hybrid",
+		"atx-v1_1/own-key-labelled-as-cosigner-hybrid",
 	}
 	if !slices.Equal(caughtBy, want) {
 		t.Fatalf("a verifier that omits step 7 misses the pinned outcome of %v, want %v", caughtBy, want)
@@ -1866,7 +1872,9 @@ func TestEarlyRejectFixturesCarryValidSignatures(t *testing.T) {
 		}
 
 		got := verifySignatures(&a, state)
-		if !got.Accepted || got.SigsValid != got.SigsExpected {
+		// A 1.1 fixture carrying Ed25519 signatures alone is then rejected
+		// by the required-suites rule, reached once each has verified.
+		if !(got.Accepted && got.SigsValid == got.SigsExpected) && !lacksOnlyMLDSA65(got) {
 			t.Errorf("%s: rejects before step 5, but with that gate lifted its signatures do not verify: %s", path, got)
 		}
 	}
@@ -2290,7 +2298,7 @@ func TestTimestampDecode(t *testing.T) {
 // the Python verifier's GO_OFFSET_VERDICTS and GO_UNLOADABLE_OFFSETS hold the
 // same.
 func TestOffsetOutOfRangeVerdict(t *testing.T) {
-	for _, path := range []string{repoRoot + "/fixtures/baseline-valid.json", repoRoot + "/fixtures/v1_1-baseline-valid.json"} {
+	for _, path := range []string{repoRoot + "/fixtures/baseline-valid.json", repoRoot + "/fixtures/v1_1-baseline-valid-hybrid.json"} {
 		for _, c := range []struct{ member, value, msg string }{
 			{"expiresAt", "2099-12-31T23:59:59+25:00", "time zone offset hour out of range"},
 			{"expiresAt", "2099-12-31T23:59:59+00:61", "time zone offset minute out of range"},
@@ -2365,7 +2373,7 @@ func TestOffsetOutOfRangeVerdict(t *testing.T) {
 func TestOffsetOutsideLayoutVerdict(t *testing.T) {
 	values := []string{"2099-12-31T23:59:59+25:00x", "2026-02-30T00:00:00+25:0a"}
 	const msg = `": time zone offset hour out of range`
-	for _, path := range []string{repoRoot + "/fixtures/baseline-valid.json", repoRoot + "/fixtures/v1_1-baseline-valid.json"} {
+	for _, path := range []string{repoRoot + "/fixtures/baseline-valid.json", repoRoot + "/fixtures/v1_1-baseline-valid-hybrid.json"} {
 		for _, value := range values {
 			f, err := loadFixture(path)
 			if err != nil {
@@ -2435,10 +2443,10 @@ func profileWithGeneratedAt(generatedAt string) json.RawMessage {
 	return json.RawMessage(`{"checksum":"sha256:ghi789","generatedAt":` + generatedAt + `,"observationDays":14}`)
 }
 
-// v11Baseline is fixtures/v1_1-baseline-valid.json as the verifier loads it.
+// v11Baseline is fixtures/v1_1-baseline-valid-hybrid.json as the verifier loads it.
 func v11Baseline(t *testing.T) fixture {
 	t.Helper()
-	f, err := loadFixture(repoRoot + "/fixtures/v1_1-baseline-valid.json")
+	f, err := loadFixture(repoRoot + "/fixtures/v1_1-baseline-valid-hybrid.json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -2469,9 +2477,12 @@ func withMembers(t *testing.T, f fixture, members map[string]string) fixture {
 	return f
 }
 
-// signedByPrimary returns f with its v1.1 credential carrying one Ed25519
-// signature over the credential's own JCS(TBS), made with the primary
-// issuer's key: the RFC 8032 test vector in vectors/issuer-primary.json.
+// signedByPrimary returns f with its v1.1 credential carrying the two
+// signatures a 1.1 credential must declare, each over the credential's own
+// JCS(TBS): one Ed25519 signature made with the primary issuer's key, the
+// RFC 8032 test vector in vectors/issuer-primary.json, and one ML-DSA-65
+// signature made with the key of vectors/mldsa65-seed.json, which the
+// verifier state of fixtures/v1_1-baseline-valid-hybrid.json holds.
 func signedByPrimary(t *testing.T, f fixture) fixture {
 	t.Helper()
 	raw, err := os.ReadFile(repoRoot + "/vectors/issuer-primary.json")
@@ -2501,11 +2512,128 @@ func signedByPrimary(t *testing.T, f fixture) fixture {
 		KeyID:     key.KeyID,
 		Algorithm: "Ed25519",
 		Value:     base64.StdEncoding.EncodeToString(ed25519.Sign(ed25519.NewKeyFromSeed(seed), payload)),
-	}})
+	}, mldsa65Signature(t, payload)})
 	if err != nil {
 		t.Fatal(err)
 	}
 	return withMembers(t, f, map[string]string{"signatures": string(sigs)})
+}
+
+// mldsa65Signature is the ML-DSA-65 signature entry over payload made with
+// the key of vectors/mldsa65-seed.json, as the fixture generator makes it.
+func mldsa65Signature(t *testing.T, payload []byte) signature {
+	t.Helper()
+	raw, err := os.ReadFile(repoRoot + "/vectors/mldsa65-seed.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var key struct {
+		SeedHex string `json:"seedHex"`
+		KeyID   string `json:"keyId"`
+	}
+	if err := json.Unmarshal(raw, &key); err != nil {
+		t.Fatal(err)
+	}
+	seed, err := hex.DecodeString(key.SeedHex)
+	if err != nil || len(seed) != mldsa65.SeedSize {
+		t.Fatalf("vectors/mldsa65-seed.json seedHex is not a %d-byte hex seed (%v)", mldsa65.SeedSize, err)
+	}
+	var seedArr [mldsa65.SeedSize]byte
+	copy(seedArr[:], seed)
+	_, priv := mldsa65.NewKeyFromSeed(&seedArr)
+	value := make([]byte, mldsa65.SignatureSize)
+	if err := mldsa65.SignTo(priv, payload, nil, false, value); err != nil {
+		t.Fatal(err)
+	}
+	return signature{KeyID: key.KeyID, Algorithm: "ML-DSA-65", Value: base64.StdEncoding.EncodeToString(value)}
+}
+
+// lacksOnlyMLDSA65 reports whether got is the rejection of a 1.1 credential
+// for declaring no ML-DSA-65 entry. verifySignatures reaches that rule once
+// every signature the credential declares has verified, so the verdict says
+// its declared signatures verify and no earlier rule of step 5 rejects it.
+// The shipped v1.1 fixtures that pin a rejection at an earlier rule carry
+// Ed25519 signatures alone: with that earlier rule lifted, this rule is the
+// one that still rejects them.
+func lacksOnlyMLDSA65(got result) bool {
+	return !got.Accepted && got.RejectCategory == "SIGNATURE_INVALID" && got.Reason == missingMLDSA65Reason
+}
+
+// TestV11RequiresMLDSA65Signature pins the required-suites rule of core.md
+// section 1.3 step 5: a credential whose atcVersion is 1.1 and that declares
+// no ML-DSA-65 entry is a signature failure, although the Ed25519 signature
+// it declares verifies. signatures is outside the signed bytes, so deleting
+// the ML-DSA-65 entry of a hybrid credential breaks no signature. Deleting
+// the Ed25519 entry instead is rejected too, and a 1.0 credential is not
+// constrained. fixtures/v1_1-ed25519-only.json is the hybrid baseline with
+// the entry deleted, and no fixture pinned ACCEPT is a 1.1 credential
+// lacking either suite.
+func TestV11RequiresMLDSA65Signature(t *testing.T) {
+	load := func(name string) fixture {
+		t.Helper()
+		f, err := loadFixture(repoRoot + "/fixtures/" + name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return f
+	}
+	hybrid := v11Baseline(t)
+	if got := verify(hybrid); !got.Accepted || !got.Ed25519Valid || !got.MLDSA65Valid {
+		t.Fatalf("v1_1-baseline-valid-hybrid.json: %s, want ACCEPT on both suites", got)
+	}
+	// The entries of the hybrid baseline: Ed25519 first, ML-DSA-65 second.
+	if got := verify(withSignatures(t, hybrid, 0)); !lacksOnlyMLDSA65(got) {
+		t.Errorf("hybrid 1.1 credential with its ML-DSA-65 entry deleted: %s, want REJECT[SIGNATURE_INVALID: %s]", got, missingMLDSA65Reason)
+	}
+	if got := verify(withSignatures(t, hybrid, 1)); got.Accepted || got.RejectCategory != "SIGNATURE_INVALID" {
+		t.Errorf("hybrid 1.1 credential with its Ed25519 entry deleted: %s, want REJECT[SIGNATURE_INVALID]", got)
+	}
+	if got := verify(withSignatures(t, hybrid)); got.Accepted || got.RejectCategory != "SIGNATURE_INVALID" {
+		t.Errorf("hybrid 1.1 credential with no signature entry: %s, want REJECT[SIGNATURE_INVALID]", got)
+	}
+
+	shipped := load("v1_1-ed25519-only.json")
+	if got := verify(shipped); !lacksOnlyMLDSA65(got) || !matchesExpected(shipped.Expected, got) {
+		t.Errorf("v1_1-ed25519-only.json: %s, want its pinned REJECT[SIGNATURE_INVALID: %s]", got, missingMLDSA65Reason)
+	}
+	var want, got any
+	if err := json.Unmarshal(withSignatures(t, hybrid, 0).ATX, &want); err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(shipped.ATX, &got); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Error("v1_1-ed25519-only.json: its credential is not that of v1_1-baseline-valid-hybrid.json with the ML-DSA-65 entry deleted")
+	}
+
+	// atcVersion 1.0 is frozen legacy: the same deletion leaves it accepted.
+	if got := verify(withSignatures(t, load("baseline-valid-hybrid.json"), 0)); !got.Accepted {
+		t.Errorf("hybrid 1.0 credential with its ML-DSA-65 entry deleted: %s, want ACCEPT", got)
+	}
+
+	paths, err := filepath.Glob(repoRoot + "/fixtures/*.json")
+	if err != nil || len(paths) == 0 {
+		t.Fatalf("no fixtures found (%v)", err)
+	}
+	accepted := 0
+	for _, path := range paths {
+		f, err := loadFixture(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var a atx
+		if f.Expected.VerifyResult != "ACCEPT" || json.Unmarshal(f.ATX, &a) != nil || a.ATCVersion != "1.1" {
+			continue
+		}
+		accepted++
+		if !declaresAlgorithm(a.Signatures, "Ed25519") || !declaresAlgorithm(a.Signatures, "ML-DSA-65") {
+			t.Errorf("%s: pinned ACCEPT, but its 1.1 credential does not declare both suites", path)
+		}
+	}
+	if accepted == 0 {
+		t.Fatal("no 1.1 fixture is pinned ACCEPT; refusing to pass vacuously")
+	}
 }
 
 // TestDeclaredPurposeUnpairedSurrogateEscape pins the verdict on a v1.1
@@ -3154,8 +3282,8 @@ func TestIntegerOutsideExactRange(t *testing.T) {
 	}
 }
 
-// signaturesVerifyOverTBS reports whether every Ed25519 signature of f's v1.1
-// credential verifies over the credential's own JCS(TBS) under a key of its
+// signaturesVerifyOverTBS reports whether every signature of f's v1.1
+// credential, Ed25519 or ML-DSA-65, verifies over the credential's own JCS(TBS) under a key of its
 // verifier state: the check made by a verifier that verifies a signature over
 // whatever bytes the JCS library writes.
 func signaturesVerifyOverTBS(t *testing.T, f fixture) bool {
@@ -3175,8 +3303,20 @@ func signaturesVerifyOverTBS(t *testing.T, f fixture) bool {
 		}
 		ok := false
 		for _, ref := range f.VerifierState.PublicKeys {
-			if key, err := hex.DecodeString(ref.PublicKeyHex); err == nil && len(key) == ed25519.PublicKeySize && ed25519.Verify(key, payload, value) {
-				ok = true
+			key, err := hex.DecodeString(ref.PublicKeyHex)
+			if err != nil {
+				continue
+			}
+			switch sig.Algorithm {
+			case "Ed25519":
+				if len(key) == ed25519.PublicKeySize && ed25519.Verify(key, payload, value) {
+					ok = true
+				}
+			case "ML-DSA-65":
+				pk := new(mldsa65.PublicKey)
+				if pk.UnmarshalBinary(key) == nil && mldsa65.Verify(pk, payload, nil, value) {
+					ok = true
+				}
 			}
 		}
 		if !ok {
@@ -3302,7 +3442,7 @@ func TestDeclaredPurposeNumberWithFractionOrExponent(t *testing.T) {
 // that names the number as the credential writes it.
 func TestDeclaredPurposeNumberFixtures(t *testing.T) {
 	for _, tc := range []struct{ file, reason string }{
-		{"v1_1-declared-purpose-integer-signed.json", ""},
+		{"v1_1-declared-purpose-integer-signed-hybrid.json", ""},
 		{"v1_1-declared-purpose-integer-respelled-fraction.json", fractionOrExponentReason("1000.0")},
 		{"v1_1-declared-purpose-integer-respelled-exponent.json", fractionOrExponentReason("1e3")},
 		{"v1_1-declared-purpose-integer-respelled-upper-exponent.json", fractionOrExponentReason("1E3")},
@@ -3694,8 +3834,10 @@ func TestSuitePinsBehavioralProfileForm(t *testing.T) {
 		if !matchesExpected(f.Expected, got) || got.Accepted || !strings.Contains(got.Reason, "behavioralProfile") {
 			t.Errorf("%s: %s, want the fixture's pinned REJECT, reached for its behavioralProfile", tc.fixture, got)
 		}
-		if got := verify(withMembers(t, f, map[string]string{"behavioralProfile": tc.lenient})); !got.Accepted {
-			t.Errorf("%s with behavioralProfile %s: %s, want ACCEPT, so that a verifier reading the profile that way accepts the fixture", tc.fixture, tc.lenient, got)
+		// The fixtures carry an Ed25519 signature alone, so with the profile
+		// read that way the required-suites rule is the one that rejects.
+		if got := verify(withMembers(t, f, map[string]string{"behavioralProfile": tc.lenient})); !lacksOnlyMLDSA65(got) {
+			t.Errorf("%s with behavioralProfile %s: %s, want its signature to verify and only the ML-DSA-65 entry to be missing, so that a verifier reading the profile that way and applying no required-suites rule accepts the fixture", tc.fixture, tc.lenient, got)
 		}
 	}
 }

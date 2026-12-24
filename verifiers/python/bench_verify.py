@@ -5,8 +5,10 @@ declares.
 
 It times the fixtures BENCHMARK_FIXTURES names, the fixtures the Go reference
 verifier's BenchmarkVerify times (verifiers/go/verifier/verify_bench_test.go):
-the baseline credential of ATX v1.0 and of v1.1, each signed with Ed25519
-alone and with Ed25519 plus ML-DSA-65 (the -hybrid names). Each fixture is
+the baseline credential of ATX v1.0, signed with Ed25519 alone and with
+Ed25519 plus ML-DSA-65 (the -hybrid name), and that of v1.1, which carries
+both signatures: a v1.1 credential signed with Ed25519 alone is rejected, so
+there is none to time. Each fixture is
 read with load_fixture once, before its timing starts, so reading and
 decoding the file is not timed. verify_fixture must first accept the
 credential, as the fixture's expected outcome says; it is then called again
@@ -48,7 +50,6 @@ FIXTURES = HERE.parent.parent / "fixtures"
 BENCHMARK_FIXTURES = (
     "baseline-valid",
     "baseline-valid-hybrid",
-    "v1_1-baseline-valid",
     "v1_1-baseline-valid-hybrid",
 )
 USAGE = "usage: bench_verify.py [--benchtime <seconds>]\n"

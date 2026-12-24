@@ -448,13 +448,13 @@ func verifyMLDSA65JCS2024(t *testing.T, secured, proof map[string]any, pub []byt
 
 // TestRefusals checks the exit status and message of each refusal.
 func TestRefusals(t *testing.T) {
-	emptyTechniques, _, _ := alteredFixture(t, "v1_1-baseline-valid.json", func(atx map[string]any) {
+	emptyTechniques, _, _ := alteredFixture(t, "v1_1-ed25519-only.json", func(atx map[string]any) {
 		atx["scanSummary"].(map[string]any)["techniques"] = []any{}
 	})
-	nullChecksum, _, _ := signedAlteredFixture(t, "v1_1-baseline-valid.json", func(atx map[string]any) {
+	nullChecksum, _, _ := signedAlteredFixture(t, "v1_1-ed25519-only.json", func(atx map[string]any) {
 		atx["behavioralProfile"].(map[string]any)["checksum"] = nil
 	})
-	unpairedEscape, _, _ := signedAlteredFixture(t, "v1_1-baseline-valid.json", func(atx map[string]any) {
+	unpairedEscape, _, _ := signedAlteredFixture(t, "v1_1-ed25519-only.json", func(atx map[string]any) {
 		atx["declaredPurpose"] = json.RawMessage(`{"s":"` + backslashU + "d800" + backslashU + `0041"}`)
 	})
 	cases := []struct {
@@ -467,7 +467,7 @@ func TestRefusals(t *testing.T) {
 			"atx-export: native signature 0 does not verify over the native bytes; not re-signing\n"},
 		{"no Ed25519 signature", []string{"--form", "vc", fixturePath("hybrid-pq-only.json")}, exitUsage,
 			"atx-export: --form vc needs a native Ed25519 signature\n"},
-		{"no ML-DSA-65 signature", []string{"--form", "vc", "--mldsa65-proof", fixturePath("v1_1-baseline-valid.json")}, exitUsage,
+		{"no ML-DSA-65 signature", []string{"--form", "vc", "--mldsa65-proof", fixturePath("v1_1-ed25519-only.json")}, exitUsage,
 			"atx-export: --mldsa65-proof needs a native ML-DSA-65 signature\n"},
 		{"member written after signing", []string{"--form", "vc", fixturePath("v1_1-behavioral-profile-extra-member.json")}, exitNativeSignature,
 			"atx-export: member behavioralProfile.riskLevel is not covered by the native signatures; not re-signing\n"},
@@ -572,13 +572,28 @@ func alteredFixture(t *testing.T, name string, alter func(atx map[string]any)) (
 // changes nothing exports the bytes the suite's own fixture exports, so a
 // refusal of an altered copy is a refusal of the change.
 func TestAlteredFixtureCopyExports(t *testing.T) {
-	const name = "v1_1-baseline-valid.json"
+	const name = "v1_1-ed25519-only.json"
 	file, _, _ := alteredFixture(t, name, func(map[string]any) {})
 	code, out, errOut := export("--form", "vc", file)
 	wantCode, want, _ := export("--form", "vc", fixturePath(name))
 	if code != exitOK || wantCode != exitOK || out == "" || out != want {
 		t.Errorf("an unchanged copy of %s: exit %d, stderr %q; the fixture: exit %d; same output: %t", name, code, errOut, wantCode, out == want)
 	}
+}
+
+// signaturesAccepted reports whether the reference verifier accepts the
+// credential, or rejects it only for declaring no ML-DSA-65 entry. The
+// command signs a native credential with Ed25519 alone, and the reference
+// verifier rejects a 1.1 credential that declares no ML-DSA-65 entry
+// (core.md section 1.3 step 5, required suites), a rule it reaches once
+// every signature the credential declares has verified. So for the copies of
+// fixtures/v1_1-ed25519-only.json these tests sign again, that rejection
+// says what ACCEPT said before the rule: every earlier step passes and the
+// signature verifies over the bytes the verifier computes.
+func signaturesAccepted(outcome verifier.Outcome) bool {
+	return outcome.Verdict == "ACCEPT" ||
+		outcome.Verdict == "REJECT" && outcome.RejectCategory == "SIGNATURE_INVALID" &&
+			strings.HasPrefix(outcome.Reason, "atcVersion 1.1 credential declares no ML-DSA-65 signature")
 }
 
 // signedAlteredFixture is alteredFixture with every native signature of the
@@ -662,7 +677,7 @@ func signedAsReadFixture(t *testing.T, name string, read, alter func(atx map[str
 // copy that changes nothing, the signature it makes is the fixture's own, so
 // the copy holds the credential the unsigned helper writes.
 func TestSignedAlteredFixtureCopyIsTheFixture(t *testing.T) {
-	const name = "v1_1-baseline-valid.json"
+	const name = "v1_1-ed25519-only.json"
 	_, signed, _ := signedAlteredFixture(t, name, func(map[string]any) {})
 	_, kept, _ := alteredFixture(t, name, func(map[string]any) {})
 	if len(signed) == 0 || !bytes.Equal(signed, kept) {
@@ -736,7 +751,7 @@ func TestNumbersNoNativeSignatureCovers(t *testing.T) {
 		{"declaredPurpose: 2^53-1 and -(2^53-1)", purpose(map[string]any{"a": number("9007199254740991"), "b": number("-9007199254740991")}), ""},
 	}
 	for _, c := range cases {
-		file, atxRaw, state := alteredFixture(t, "v1_1-baseline-valid.json", c.alter)
+		file, atxRaw, state := alteredFixture(t, "v1_1-ed25519-only.json", c.alter)
 		outcome := verifier.VerifyCredential(atxRaw, state)
 		want := "atx-export: native signature 0 does not verify over the native bytes; not re-signing\n"
 		switch {
@@ -812,7 +827,7 @@ func TestScanSummaryTechniquesIsNotCovered(t *testing.T) {
 		{"an empty string", ""},
 	}
 	for _, v := range values {
-		file, atxRaw, state := alteredFixture(t, "v1_1-baseline-valid.json", func(atx map[string]any) {
+		file, atxRaw, state := alteredFixture(t, "v1_1-ed25519-only.json", func(atx map[string]any) {
 			atx["scanSummary"].(map[string]any)["techniques"] = v.value
 		})
 		outcome := verifier.VerifyCredential(atxRaw, state)
@@ -852,7 +867,7 @@ func TestScanSummaryTechniquesIsNotCovered(t *testing.T) {
 // verifier accepts the copy and the command exports it.
 func TestBehavioralProfileOutsideItsForm(t *testing.T) {
 	const (
-		name        = "v1_1-baseline-valid.json"
+		name        = "v1_1-ed25519-only.json"
 		checksum    = `"checksum":"sha256:ghi789"`
 		generatedAt = `"generatedAt":"2026-05-19T00:00:00Z"`
 		days        = `"observationDays":14`
@@ -931,7 +946,7 @@ func TestBehavioralProfileOutsideItsForm(t *testing.T) {
 		}
 		signed, signedRaw, _ := signedAlteredFixture(t, name, alter)
 		if row.kind == inside {
-			if outcome := verifier.VerifyCredential(signedRaw, state); outcome.Verdict != "ACCEPT" {
+			if outcome := verifier.VerifyCredential(signedRaw, state); !signaturesAccepted(outcome) {
 				t.Errorf("%s, signed again: the reference verifier gives %s %s (%s), want ACCEPT", row.name, outcome.Verdict, outcome.RejectCategory, outcome.Reason)
 			}
 			if code, out, errOut := export("--form", "vc", signed); code != exitOK || out == "" {
@@ -998,7 +1013,7 @@ var backslashU = string(rune(0x5c)) + "u"
 // with the declaredPurpose the native bytes hold.
 func TestDeclaredPurposeUnpairedSurrogateEscape(t *testing.T) {
 	const (
-		name           = "v1_1-baseline-valid.json"
+		name           = "v1_1-ed25519-only.json"
 		canonicalizing = "v1.1 canonicalization failed: "
 		unpaired       = "declaredPurpose holds an unpaired UTF-16 surrogate escape ("
 	)
@@ -1034,7 +1049,7 @@ func TestDeclaredPurposeUnpairedSurrogateEscape(t *testing.T) {
 		}
 		outcome := verifier.VerifyCredential(atxRaw, state)
 		if row.escape == "" {
-			if outcome.Verdict != "ACCEPT" {
+			if !signaturesAccepted(outcome) {
 				t.Errorf("%s: the reference verifier gives %s %s (%s), want ACCEPT", row.name, outcome.Verdict, outcome.RejectCategory, outcome.Reason)
 				continue
 			}
@@ -1122,7 +1137,7 @@ func TestNumberOutsideTheDoubleRangeIsNotRead(t *testing.T) {
 		"trustScore":      func(atx map[string]any) { atx["trustScore"] = json.Number("1e400") },
 	}
 	for member, alter := range alterations {
-		file, atxRaw, state := alteredFixture(t, "v1_1-baseline-valid.json", alter)
+		file, atxRaw, state := alteredFixture(t, "v1_1-ed25519-only.json", alter)
 		if outcome := verifier.VerifyCredential(atxRaw, state); outcome.Verdict != "REJECT" {
 			t.Errorf("1e400 in %s: the reference verifier gives %s", member, outcome.Verdict)
 		}
@@ -1149,7 +1164,7 @@ func TestNumberOutsideTheDoubleRangeIsNotRead(t *testing.T) {
 // range the verifier does not reject the copy as PARSE_ERROR and the command
 // exits 3.
 func TestNumberOutsideTheDoubleRangeWhateverTheRelease(t *testing.T) {
-	const name = "v1_1-baseline-valid.json"
+	const name = "v1_1-ed25519-only.json"
 	tenTo350 := "1" + strings.Repeat("0", 1000) + "e-650"
 	outsideRange := func(file, where, literal string) string {
 		return "atx-export: " + file + ": atx cannot be canonicalized (RFC 8785): " + where + " holds the number " + literal + ", which is outside the IEEE 754 double range\n"
@@ -1229,7 +1244,7 @@ func TestNumberOutsideTheDoubleRangeWhateverTheRelease(t *testing.T) {
 func TestNumbersTheCredentialCannotHold(t *testing.T) {
 	const (
 		v10 = "baseline-valid.json"
-		v11 = "v1_1-baseline-valid.json"
+		v11 = "v1_1-ed25519-only.json"
 	)
 	member := func(name, value string) func(map[string]any) {
 		return func(atx map[string]any) { atx[name] = json.Number(value) }
@@ -1271,7 +1286,7 @@ func TestNumbersTheCredentialCannotHold(t *testing.T) {
 		if row.resign {
 			file, atxRaw, state = signedAlteredFixture(t, row.fixture, row.alter)
 		}
-		if outcome := verifier.VerifyCredential(atxRaw, state); outcome.Verdict != "ACCEPT" {
+		if outcome := verifier.VerifyCredential(atxRaw, state); !signaturesAccepted(outcome) {
 			t.Errorf("%s: the reference verifier gives %s %s (%s), want ACCEPT", row.name, outcome.Verdict, outcome.RejectCategory, outcome.Reason)
 			continue
 		}
@@ -1387,7 +1402,7 @@ func TestCredentialMembers(t *testing.T) {
 // again, the verifier accepts the copy, and the command exports it with the
 // member as written.
 func TestIssuedAtAndExpiresAtAsTheVerifierReadsThem(t *testing.T) {
-	const name = "v1_1-baseline-valid.json"
+	const name = "v1_1-ed25519-only.json"
 	// escaped writes the first hyphen of s as the JSON escape of U+002D.
 	escaped := func(s string) string { return strings.Replace(s, "-", backslashU+"002d", 1) }
 	rows := []struct {
@@ -1422,7 +1437,7 @@ func TestIssuedAtAndExpiresAtAsTheVerifierReadsThem(t *testing.T) {
 		}
 		outcome := verifier.VerifyCredential(atxRaw, state)
 		if !row.refused {
-			if outcome.Verdict != "ACCEPT" {
+			if !signaturesAccepted(outcome) {
 				t.Errorf("%s: the reference verifier gives %s %s (%s), want ACCEPT", row.name, outcome.Verdict, outcome.RejectCategory, outcome.Reason)
 				continue
 			}
@@ -1525,7 +1540,7 @@ func TestNothingExportedWhereNoSignatureCovers(t *testing.T) {
 
 // TestUsage checks the command line.
 func TestUsage(t *testing.T) {
-	baseline := fixturePath("v1_1-baseline-valid.json")
+	baseline := fixturePath("v1_1-ed25519-only.json")
 	cases := []struct {
 		name   string
 		args   []string

@@ -265,8 +265,8 @@ def check(root: Path, base: str, head: str | None = None) -> tuple[list[str], li
 # holding a real fixture from this repository, and a working tree changed the
 # way a pull request would change it.
 
-SEED = ROOT / FIXTURE_DIR / "v1_1-baseline-valid.json"
-NAME = "atx-v1_1/baseline-valid"
+SEED = ROOT / FIXTURE_DIR / "v1_1-baseline-valid-hybrid.json"
+NAME = "atx-v1_1/baseline-valid-hybrid"
 
 
 def _seed() -> dict:
@@ -318,13 +318,13 @@ def _probe(base: dict[str, str], head: dict[str, str]) -> tuple[list[str], list[
 
 
 def _seed_files() -> dict[str, str]:
-    return {"v1_1-baseline-valid.json": _dump(_seed())}
+    return {"v1_1-baseline-valid-hybrid.json": _dump(_seed())}
 
 
 def _mutated(edit) -> dict[str, str]:
     doc = _seed()
     edit(doc)
-    return {"v1_1-baseline-valid.json": _dump(doc)}
+    return {"v1_1-baseline-valid-hybrid.json": _dump(doc)}
 
 
 def _replay_26(doc: dict) -> None:
@@ -384,7 +384,7 @@ def _rule_cases() -> list[tuple[bool, str, str]]:
     renamed = _seed()
     renamed["name"] = NAME + "-recut"
     _replay_26(renamed)
-    moved = _mutated(_replay_26)["v1_1-baseline-valid.json"]
+    moved = _mutated(_replay_26)["v1_1-baseline-valid-hybrid.json"]
     return [
         (_quiet(_probe(_seed_files(), _seed_files())),
          "an unchanged fixture passes", "the check fails a tree that did not change"),
@@ -408,7 +408,7 @@ def _rule_cases() -> list[tuple[bool, str, str]]:
          "a changed credential under a new name, the old one kept, passes",
          "the remedy the README prescribes is refused"),
         (_fires(_probe(_seed_files(), {"moved.json": moved}), NAME,
-                "fixtures/v1_1-baseline-valid.json -> fixtures/moved.json"),
+                "fixtures/v1_1-baseline-valid-hybrid.json -> fixtures/moved.json"),
          "a changed fixture moved to another path fails (matched by name)",
          "moving the file hides the change"),
         (_fires(_probe({"n.json": _NUM_BASE}, {"n.json": _NUM_HEAD}), "t/num", "atx.n"),
@@ -429,7 +429,7 @@ def _guard_cases() -> list[tuple[bool, str, str]]:
         (not removed[0] and any(NAME in n for n in removed[1]),
          "a removed name is reported as a note, not a failure",
          f"failures={removed[0]} notes={removed[1]}"),
-        (_fires(_probe(_seed_files(), {"v1_1-baseline-valid.json": "{not json\n"}),
+        (_fires(_probe(_seed_files(), {"v1_1-baseline-valid-hybrid.json": "{not json\n"}),
                 "not valid JSON"),
          "an unparseable fixture fails", "an unparseable fixture is skipped"),
         (_fires(_probe(_seed_files(), {**_seed_files(), "copy.json": _dump(_seed())}),
@@ -488,7 +488,7 @@ def _mutant_cases() -> list[tuple[bool, str, str]]:
             lambda: _probe({"d.json": _DUP_BASE}, {"d.json": _DUP_HEAD})),
         "_key -> path": ("_key", lambda path, _doc: path,
                          lambda: _probe(_seed_files(),
-                                        {"moved.json": _mutated(_replay_26)["v1_1-baseline-valid.json"]})),
+                                        {"moved.json": _mutated(_replay_26)["v1_1-baseline-valid-hybrid.json"]})),
     }
     for label, (name, value, run) in probes.items():
         live = run()[0]

@@ -321,7 +321,7 @@ REPEAT_FIXTURE = "wrong-issuer.json"
 # one verifierState, which holds the CRL and requiredSignatures. A verifier
 # whose scan reads the objects nested in expected and not those in
 # verifierState reads that file where the other fails to load it.
-NESTED_REPEAT_FIXTURE = "v1_1-baseline-valid.json"
+NESTED_REPEAT_FIXTURE = "v1_1-baseline-valid-hybrid.json"
 # The placeholder _with_raw writes a member's value as, then replaces.
 RAW_PLACEHOLDER = "@@RAW@@"
 # The argument {xff} stands for: the byte 0xff, which is not UTF-8, as

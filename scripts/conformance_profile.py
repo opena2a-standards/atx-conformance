@@ -100,7 +100,7 @@ SUITE = {
     "notCovered": [
         {
             "item": "Distinct signer-authority count (ATX core.md section 1.3 step 7)",
-            "reason": "the v1_1-two-authority-cosignature fixture and the four REJECT fixtures that share its credential exercise the count at a required trust level of 3 (verifierState.requiredTrustLevel), and both reference verifiers perform it; the entry stays because the Coverage paragraph of core.md at the pinned atx-spec commit still lists step 7 among the requirements no fixture exercises, and this list and that paragraph drop step 7 together",
+            "reason": "the v1_1-two-authority-cosignature-hybrid fixture and the four REJECT fixtures that share its credential exercise the count at a required trust level of 3 (verifierState.requiredTrustLevel), and both reference verifiers perform it; the entry stays because the Coverage paragraph of core.md at the pinned atx-spec commit still lists step 7 among the requirements no fixture exercises, and this list and that paragraph drop step 7 together",
         },
         {
             "item": "k-of-n threshold issuance, repeat signatures from one key (ATX core.md section 3.1 step 8: cosignatures from 2 of 3 key holders)",
@@ -108,7 +108,7 @@ SUITE = {
         },
         {
             "item": "Cosignature requirements (ATX core.md section 7: federation cosigning, and the root cosignature at trust level 4)",
-            "reason": "threshold-2of3-cosignature pins three signatures over the signing bytes, made by three keys of one authority, each of which must verify; the v1_1-two-authority-cosignature fixture and the four REJECT fixtures that share its credential pin the section 1.3 step 7 count at a required trust level of 3; no fixture asserts that a trust level 4 credential carries the root cosignature (section 7 rule 4) or that a federated issuance carries its peer's cosignature, and none exercises the root's cross-org attestation for an issuer outside the verifier's trusted list (section 7 rule 3)",
+            "reason": "threshold-2of3-cosignature pins three signatures over the signing bytes, made by three keys of one authority, each of which must verify; the v1_1-two-authority-cosignature-hybrid fixture and the four REJECT fixtures that share its credential pin the section 1.3 step 7 count at a required trust level of 3; no fixture asserts that a trust level 4 credential carries the root cosignature (section 7 rule 4) or that a federated issuance carries its peer's cosignature, and none exercises the root's cross-org attestation for an issuer outside the verifier's trusted list (section 7 rule 3)",
         },
         {
             "item": "Revocation propagation timing (ATX core.md section 3.3)",

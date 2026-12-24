@@ -112,7 +112,7 @@ sys.path.insert(0, str(HERE))
 
 import verify  # noqa: E402
 
-BASELINE_V11 = ROOT / "fixtures" / "v1_1-baseline-valid.json"
+BASELINE_V11 = ROOT / "fixtures" / "v1_1-baseline-valid-hybrid.json"
 BASELINE_V10 = ROOT / "fixtures" / "baseline-valid.json"
 # The fixture whose verifier state carries a CRL.
 BASELINE_CRL = ROOT / "fixtures" / "revoked-crl-only.json"
@@ -323,11 +323,28 @@ def _fixture_verdict(baseline: Path, path: tuple, literal, rename: str | None = 
         return verify.verify_fixture(verify.load_fixture(written))
 
 
+def _mldsa65_signature(payload: bytes) -> dict:
+    """The ML-DSA-65 signature entry over payload made with the key of
+    vectors/mldsa65-seed.json, as the fixture generator makes it."""
+    from dilithium_py.ml_dsa import ML_DSA_65
+
+    key = json.loads((ROOT / "vectors" / "mldsa65-seed.json").read_text())
+    _, secret = ML_DSA_65.key_derive(bytes.fromhex(key["seedHex"]))
+    return {
+        "keyId": key["keyId"],
+        "algorithm": "ML-DSA-65",
+        "value": base64.b64encode(ML_DSA_65.sign(secret, payload, deterministic=True)).decode("ascii"),
+    }
+
+
 def _write_signed_v11(directory: Path, name: str, fixture: dict) -> Path:
     """Write fixture, whose atx is a v1.1 credential, with that credential
-    carrying one Ed25519 signature over its own JCS(TBS) as this verifier
-    projects it, made with the primary issuer's key (the RFC 8032 test vector
-    in vectors/issuer-primary.json), and return its path."""
+    carrying the two signatures a 1.1 credential must declare, each over its
+    own JCS(TBS) as this verifier projects it, and return its path: one
+    Ed25519 signature made with the primary issuer's key (the RFC 8032 test
+    vector in vectors/issuer-primary.json), and one ML-DSA-65 signature made
+    with the key of vectors/mldsa65-seed.json, which the verifier state of
+    fixtures/v1_1-baseline-valid-hybrid.json holds."""
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
     key = json.loads((ROOT / "vectors" / "issuer-primary.json").read_text())
@@ -340,9 +357,78 @@ def _write_signed_v11(directory: Path, name: str, fixture: dict) -> Path:
         "keyId": key["keyId"],
         "algorithm": "Ed25519",
         "value": base64.b64encode(signer.sign(payload)).decode("ascii"),
-    }]
+    }, _mldsa65_signature(payload)]
     path.write_text(json.dumps(signed))
     return path
+
+
+def _lacks_only_mldsa65(got: verify.VerifyResult) -> bool:
+    """Whether got is the rejection of a 1.1 credential for declaring no
+    ML-DSA-65 entry. verify_signatures reaches that rule once every signature
+    the credential declares has verified, so the verdict says its declared
+    signatures verify and no earlier rule of step 5 rejects it. The shipped
+    v1.1 fixtures that pin a rejection at an earlier rule carry Ed25519
+    signatures alone: with that earlier rule lifted, this rule is the one
+    that still rejects them."""
+    return (
+        not got.accepted
+        and got.reject_category == "SIGNATURE_INVALID"
+        and got.reason == verify.MISSING_MLDSA65_REASON
+    )
+
+
+class RequiredSuitesV11(unittest.TestCase):
+    """core.md section 1.3 step 5, required suites: a credential whose
+    atcVersion is 1.1 and that declares no ML-DSA-65 entry is a signature
+    failure, although the Ed25519 signature it declares verifies. signatures
+    is outside the signed bytes, so deleting the ML-DSA-65 entry of a hybrid
+    credential breaks no signature. The Go reference verifier pins the same
+    verdicts in TestV11RequiresMLDSA65Signature."""
+
+    @staticmethod
+    def _with_signatures(path: Path, *indexes: int) -> dict:
+        fixture = verify.load_fixture(path)
+        fixture["atx"] = json.loads(json.dumps(fixture["atx"]))
+        carried = fixture["atx"]["signatures"]
+        fixture["atx"]["signatures"] = [carried[i] for i in indexes]
+        return fixture
+
+    def test_hybrid_baseline_is_accepted_on_both_suites(self):
+        got = verify.verify_fixture(verify.load_fixture(BASELINE_V11))
+        self.assertTrue(got.accepted and got.ed25519_valid and got.mldsa65_valid, got.reason)
+
+    def test_mldsa65_entry_deleted_is_rejected(self):
+        # The entries of the hybrid baseline: Ed25519 first, ML-DSA-65 second.
+        got = verify.verify_fixture(self._with_signatures(BASELINE_V11, 0))
+        self.assertTrue(_lacks_only_mldsa65(got), (got.reject_category, got.reason))
+
+    def test_ed25519_entry_deleted_is_rejected(self):
+        got = verify.verify_fixture(self._with_signatures(BASELINE_V11, 1))
+        self.assertFalse(got.accepted)
+        self.assertEqual(got.reject_category, "SIGNATURE_INVALID", got.reason)
+
+    def test_shipped_fixture_is_the_hybrid_baseline_without_the_entry(self):
+        shipped = verify.load_fixture(ROOT / "fixtures" / "v1_1-ed25519-only.json")
+        self.assertEqual(shipped["expected"]["verifyResult"], "REJECT")
+        self.assertEqual(shipped["expected"]["rejectCategory"], "SIGNATURE_INVALID")
+        self.assertTrue(_lacks_only_mldsa65(verify.verify_fixture(shipped)))
+        self.assertEqual(shipped["atx"], self._with_signatures(BASELINE_V11, 0)["atx"])
+
+    def test_v1_0_is_not_constrained(self):
+        got = verify.verify_fixture(self._with_signatures(ROOT / "fixtures" / "baseline-valid-hybrid.json", 0))
+        self.assertTrue(got.accepted, got.reason)
+
+    def test_no_accepted_v1_1_fixture_lacks_a_suite(self):
+        accepted = 0
+        for path in sorted((ROOT / "fixtures").glob("*.json")):
+            fixture = json.loads(path.read_text())
+            if fixture["expected"].get("verifyResult") != "ACCEPT" or fixture["atx"].get("atcVersion") != "1.1":
+                continue
+            accepted += 1
+            with self.subTest(fixture=path.name):
+                algorithms = {sig["algorithm"] for sig in fixture["atx"]["signatures"]}
+                self.assertLessEqual({"Ed25519", "ML-DSA-65"}, algorithms)
+        self.assertGreater(accepted, 0)
 
 
 def _run_main(*args: str) -> tuple[int, str, str]:
@@ -1799,11 +1885,12 @@ class GoMemberNameOutsidePrintableASCII(unittest.TestCase):
                 self.assertNotIn("printable ASCII", got.reason)
 
     def test_shipped_fixtures_pin_the_rule(self):
-        # Each is the credential of fixtures/v1_1-baseline-valid.json with one
+        # Each is the credential of fixtures/v1_1-ed25519-only.json with one
         # member added directly after the member its name spells, and that
-        # member is the only difference, so a verifier without the check
+        # member is the only difference, so a verifier without the check,
+        # and without the required-suites rule that rejects that credential,
         # accepts it.
-        baseline = json.loads(BASELINE_V11.read_text(encoding="utf-8"))["atx"]
+        baseline = json.loads((ROOT / "fixtures" / "v1_1-ed25519-only.json").read_text(encoding="utf-8"))["atx"]
         for path, added, spells, quoted, char in (
             (DOTTED_CAPITAL_I_MEMBER, DOTTED_CAPITAL_I + "d", "id", '"' + _escaped("0130") + 'd"', "U+0130"),
             (DOTLESS_I_MEMBER, DOTLESS_I + "ssuedAt", "issuedAt", '"' + _escaped("0131") + 'ssuedAt"', "U+0131"),
@@ -2388,9 +2475,9 @@ class GoIntegerOutsideExactRange(unittest.TestCase):
 def _write_signed_purpose(directory: Path, name: str, written: str, signed: bytes) -> Path:
     """Write the v1.1 baseline with declaredPurpose written as the raw JSON
     text written, under one Ed25519 signature made with the primary issuer's
-    key (the RFC 8032 test vector in vectors/issuer-primary.json) over its
-    JCS(TBS) with signed, canonical JSON bytes, as declaredPurpose, and
-    return its path. This verifier's serializer writes neither 1.5 nor
+    key (the RFC 8032 test vector in vectors/issuer-primary.json) and one
+    ML-DSA-65 signature (_mldsa65_signature), each over its JCS(TBS) with
+    signed, canonical JSON bytes, as declaredPurpose, and return its path. This verifier's serializer writes neither 1.5 nor
     9007199254740992, so the TBS is canonicalized with a string in
     declaredPurpose's place, which JCS orders by the member's name alone,
     and signed is put where that string was."""
@@ -2411,7 +2498,7 @@ def _write_signed_purpose(directory: Path, name: str, written: str, signed: byte
         "keyId": key["keyId"],
         "algorithm": "Ed25519",
         "value": base64.b64encode(signer.sign(payload)).decode("ascii"),
-    }]
+    }, _mldsa65_signature(payload)]
     path.write_text(json.dumps(fixture).replace('"@@PURPOSE@@"', written, 1))
     return path
 
@@ -2522,7 +2609,7 @@ class GoPurposeNumberSpellings(unittest.TestCase):
         from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
         shipped = (
-            ("v1_1-declared-purpose-integer-signed.json", b'{"n":1000}', None),
+            ("v1_1-declared-purpose-integer-signed-hybrid.json", b'{"n":1000}', None),
             ("v1_1-declared-purpose-integer-respelled-fraction.json", b'{"n":1000}', _fraction_or_exponent_reason("1000.0")),
             ("v1_1-declared-purpose-integer-respelled-exponent.json", b'{"n":1000}', _fraction_or_exponent_reason("1e3")),
             ("v1_1-declared-purpose-integer-respelled-upper-exponent.json", b'{"n":1000}', _fraction_or_exponent_reason("1E3")),
@@ -2547,7 +2634,8 @@ class GoPurposeNumberSpellings(unittest.TestCase):
                 self.assertEqual(zero.count(b'"declaredPurpose":{"n":0}'), 1)
                 payload = zero.replace(b'"declaredPurpose":{"n":0}', b'"declaredPurpose":' + signed)
                 key = Ed25519PublicKey.from_public_bytes(bytes.fromhex(fixture["verifierState"]["publicKeys"][0]["publicKeyHex"]))
-                (signature,) = fixture["atx"]["signatures"]
+                signature = fixture["atx"]["signatures"][0]
+                self.assertEqual(signature["algorithm"], "Ed25519")
                 key.verify(base64.b64decode(signature["value"]), payload)
 
     def test_v1_0_declared_purpose_is_not_signed(self):
@@ -2671,8 +2759,11 @@ class GoBehavioralProfileForm(unittest.TestCase):
             path = ROOT / "fixtures" / name
             with self.subTest(fixture=name):
                 self.assert_refused(verify.verify_fixture(verify.load_fixture(path)))
+                # The fixtures carry an Ed25519 signature alone, so with the
+                # profile read that way the required-suites rule is the one
+                # that rejects.
                 got = _at_verdict(path, ("behavioralProfile",), lenient)
-                self.assertTrue(got.accepted, got.reason)
+                self.assertTrue(_lacks_only_mldsa65(got), got.reason)
 
 
 class GoNonObjectCredential(unittest.TestCase):
@@ -3390,11 +3481,11 @@ class RequiredSignaturesThreshold(unittest.TestCase):
 # threshold fixture, whose three keys are one authority's and whose verifier
 # state sets no required trust level.
 STEP7_FIXTURES = (
-    ("v1_1-two-authority-cosignature.json", 2, True),
-    ("v1_1-cosigner-named-not-signed.json", 1, False),
-    ("v1_1-one-authority-threshold-keys.json", 1, False),
-    ("v1_1-one-key-under-two-dids.json", 1, False),
-    ("v1_1-own-key-labelled-as-cosigner.json", 1, False),
+    ("v1_1-two-authority-cosignature-hybrid.json", 2, True),
+    ("v1_1-cosigner-named-not-signed-hybrid.json", 1, False),
+    ("v1_1-one-authority-threshold-keys-hybrid.json", 1, False),
+    ("v1_1-one-key-under-two-dids-hybrid.json", 1, False),
+    ("v1_1-own-key-labelled-as-cosigner-hybrid.json", 1, False),
     ("threshold-2of3-cosignature.json", 1, True),
 )
 
@@ -3465,10 +3556,10 @@ class DistinctSignerAuthorities(unittest.TestCase):
         self.assertEqual(
             caught,
             [
-                "v1_1-cosigner-named-not-signed.json",
-                "v1_1-one-authority-threshold-keys.json",
-                "v1_1-one-key-under-two-dids.json",
-                "v1_1-own-key-labelled-as-cosigner.json",
+                "v1_1-cosigner-named-not-signed-hybrid.json",
+                "v1_1-one-authority-threshold-keys-hybrid.json",
+                "v1_1-one-key-under-two-dids-hybrid.json",
+                "v1_1-own-key-labelled-as-cosigner-hybrid.json",
             ],
         )
 

@@ -115,7 +115,7 @@ NON_ASCII_MEMBERS = {
 # message writes it: 1000 as signed, 1000.0, 1e3 and 1E3 each read as 1000.0,
 # and 9007199254740993.
 DECLARED_PURPOSE_NUMBERS = {
-    "v1_1-declared-purpose-integer-signed.json": "{'n': 1000}",
+    "v1_1-declared-purpose-integer-signed-hybrid.json": "{'n': 1000}",
     "v1_1-declared-purpose-integer-respelled-fraction.json": "{'n': 1000.0}",
     "v1_1-declared-purpose-integer-respelled-exponent.json": "{'n': 1000.0}",
     "v1_1-declared-purpose-integer-respelled-upper-exponent.json": "{'n': 1000.0}",
