@@ -140,7 +140,7 @@ jobs:
           call verify.cmd > ..\capture.txt
           >..\capture.rc echo %ERRORLEVEL%
 
-      - name: Exit 0, every fixture passed, and --version names the commit
+      - name: Exit 0, every fixture passed, and --version prints the line stage derived
         shell: bash
         working-directory: ${{ runner.temp }}
         env:
