@@ -136,6 +136,37 @@
         }
       }
     },
+    "crlEntry": {
+      "description": "One entry of the revocation list. It names the revoked agent in exactly one of two forms: by `agentDid`, the form of an ATP-SPEC §8.1 revocation entry, or by `agentId`, the form the fixtures shipped before the `agentDid` form carry.",
+      "oneOf": [
+        { "$ref": "#/$defs/crlEntryByAgentDid" },
+        { "$ref": "#/$defs/crlEntryByAgentId" }
+      ]
+    },
+    "crlEntryByAgentDid": {
+      "description": "A revocation entry with the members of ATP-SPEC §8.1. The reference verifiers compare `agentDid` with the credential's `agentDid`, the key ATX core.md §1.3 step 6 names. `transparencyLogIndex` is optional there and here: an entry without it revokes as one with it does. `reason` is an ATP-SPEC §8.1.1 code for the authority that writes it; a verifier applies the entry whatever it holds, so any string is allowed.",
+      "type": "object",
+      "required": ["agentDid", "revokedAt", "reason", "revokedByKeyId"],
+      "additionalProperties": false,
+      "properties": {
+        "agentDid": { "type": "string", "pattern": "^did:[a-z0-9]+:.+$" },
+        "revokedAt": { "$ref": "#/$defs/rfc3339" },
+        "reason": { "type": "string" },
+        "revokedByKeyId": { "type": "string", "pattern": "^did:[a-z0-9]+:[A-Za-z0-9._:@/-]+#[A-Za-z0-9._-]+$" },
+        "transparencyLogIndex": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "crlEntryByAgentId": {
+      "description": "A revocation entry keyed by `agentId`. The reference verifiers compare it with the credential's `agentId`.",
+      "type": "object",
+      "required": ["agentId", "revokedAt", "reason"],
+      "additionalProperties": false,
+      "properties": {
+        "agentId": { "$ref": "#/$defs/nonEmptyString" },
+        "revokedAt": { "$ref": "#/$defs/rfc3339" },
+        "reason": { "type": "string" }
+      }
+    },
     "crl": {
       "description": "Certificate revocation list the verifier holds.",
       "type": "object",
@@ -147,16 +178,7 @@
         "nextUpdate": { "$ref": "#/$defs/rfc3339" },
         "entries": {
           "type": "array",
-          "items": {
-            "type": "object",
-            "required": ["agentId", "revokedAt", "reason"],
-            "additionalProperties": false,
-            "properties": {
-              "agentId": { "$ref": "#/$defs/nonEmptyString" },
-              "revokedAt": { "$ref": "#/$defs/rfc3339" },
-              "reason": { "type": "string" }
-            }
-          }
+          "items": { "$ref": "#/$defs/crlEntry" }
         },
         "signature": {
           "description": "Not verified by the reference verifiers: the suite's own fixture format has no normative signing form, and the fixtures carry `TEST_ONLY_UNSIGNED_CRL`. The signed revocation list is ATP 1.1 work (ATX core.md §2 item 5); when the suite carries it, the signature is verified before any entry is read.",

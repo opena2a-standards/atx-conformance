@@ -485,6 +485,39 @@ and stability" says they should not.
 
 ### Changed
 
+- Both reference verifiers read a revocation list entry that names the
+  agent by `agentDid`, and look it up by the credential's `agentDid`, the
+  key core.md §1.3 step 6 names (atx-spec#49). That is the entry of
+  ATP-SPEC §8.1, whose members are `agentDid`, `revokedAt`, `reason`,
+  `revokedByKeyId` and, optionally, `transparencyLogIndex`; the verifiers
+  decode all five, so one outside its type fails to load the fixture, and
+  an entry without a `transparencyLogIndex` revokes as one with it does.
+  They read an entry that names the agent by `agentId` as before, compared
+  with the credential's `agentId`: each fixture whose verifier state holds
+  a list writes its entries that way, and none of their bytes or verdicts
+  changes. Until now the verifiers read `agentId`
+  alone, so a credential whose agent an `agentDid` entry lists was
+  accepted. A list with an entry that names the agent by neither member
+  (absent, null or `""`), or by both, is refused as `VERIFIER_CONFIG_ERROR`
+  before any step reads the credential, with a reason that gives the
+  entry's index (`bad crl entry 0: it names neither agentDid nor agentId`):
+  an entry a verifier cannot match to an agent is not skipped, since
+  skipping it keeps a revoked agent trusted. Such an entry was skipped
+  before, unless the credential's `agentId` was empty too.
+  `schemas/fixture-v1.schema.json` allows a `verifierState.crl` entry in
+  either form and no other; the format stays `fixture-v1`, a field added.
+  `TestRevocationEntryNamesTheAgentByDID`,
+  `RevocationEntryNamesTheAgentByDid` in `test_verify.py` and
+  `scripts/test_revocation_entry_agent_did.py` build their fixtures from
+  `fixtures/revoked-crl-only.json` in the test: listed by `agentDid`
+  rejects as `REVOKED`, a list naming another `agentDid` does not revoke,
+  and an entry naming neither is refused; the last runs both verifiers and
+  holds their output to the same bytes. `scripts/schema_validation.py`'s
+  self-test adds five cases. The sidecar of the capture under
+  `docs/captures/` records the Go verifier's tree as it now is; the capture
+  itself is unchanged. No file under `fixtures/` changes: a fixture
+  whose list is written in the `agentDid` form is still to be added, under
+  a new name.
 - `docs/versioning.md` "Versioning and stability" says the fixture format
   is stable between commits, and that the patch, minor and major version
   bumps it names apply from the repository's first Go version tag,

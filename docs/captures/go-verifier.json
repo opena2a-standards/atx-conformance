@@ -20,7 +20,7 @@
   "inputTrees": {
     "cmd/atx-verify": "c8ffff9df3b35bfd6e34a7e29987da1020d44269",
     "interop": "9b99bd966a1cddc80e48d820489a990c3b699ee8",
-    "verifiers/go/verifier": "c1edb56a6b29cf1801823aa6d87a569288534488",
+    "verifiers/go/verifier": "4eca3bb5e0cdac9916e51c6e0d119ff925fc57f8",
     "go.mod": "667011a74ec65d88b16a2c7093b6e62bb4b97690",
     "go.sum": "436e141fa3870ee84f73fe087c3929df8948c07c",
     "answerkey.go": "f4f0311bb0e2a6ec5d350ce6ff8cec730245eed8",
@@ -30,7 +30,7 @@
     "fixtures": "843af6b3a02683466162c37639dd11ee41a935ad"
   },
   "inputsUncommitted": [],
-  "ranAtUtc": "2026-12-24T22:42:45Z",
+  "ranAtUtc": "2026-12-25T00:38:02Z",
   "exitCode": 0,
   "stderrLines": 0,
   "summary": "summary: 59 pass, 0 fail (59 fixtures)",
