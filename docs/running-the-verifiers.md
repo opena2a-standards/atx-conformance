@@ -273,6 +273,20 @@ Depends on:
   `UnmarshalJSON`, which parses the bytes between the quotes. A plain
   `time.Time` field decodes the escaped form when built with Go 1.27.
 
+  A timestamp of a credential that decodes and whose instant falls in UTC
+  outside the years 0000 to 9999 is refused by both verifiers
+  (`outsideUTCYears`; core.md §1.3a.2 rule 7 as of atx-spec commit
+  `dff12365`): `9999-12-31T23:59:59-01:00` is 10000-01-01T00:59:59 in UTC,
+  and `0000-01-01T00:00:00+01:00` is an instant in the year before 0000,
+  neither of which has the `YYYY-MM-DDTHH:MM:SSZ` form the signed bytes
+  carry. In the credential's `issuedAt` or `expiresAt` the rejection is a
+  `PARSE_ERROR`, reached before the validity window is read, with the same
+  reason in both verifiers; in a v1.1 credential's
+  `behavioralProfile.generatedAt` the profile is outside its form and the
+  credential rejects as `SIGNATURE_INVALID`. `9999-12-31T22:59:59-01:00`
+  and `0000-01-01T01:00:00+01:00`, the last second of 9999 and the first of
+  0000 in UTC, decode. No fixture carries a timestamp outside the range.
+
   The duplicate-member check folds a member name by three fixed mappings,
   ASCII `A-Z` to `a-z`, U+212A (Kelvin sign) to `k` and U+017F (long s) to
   `s`, and leaves every other character unchanged, so no Go release changes

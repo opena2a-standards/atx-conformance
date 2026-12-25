@@ -666,6 +666,37 @@ and stability" says they should not.
 
 ### Fixed
 
+- Both reference verifiers reject a credential whose `issuedAt`,
+  `expiresAt` or `behavioralProfile.generatedAt` is an instant outside the
+  years 0000 to 9999 in UTC (opena2a-standards/atx-spec#109; core.md
+  §1.3a.2 rule 7 as of atx-spec commit `dff12365`). The signed bytes carry
+  each of the three in UTC to whole seconds, `YYYY-MM-DDTHH:MM:SSZ`, and a
+  numeric offset carries a value that parses outside the years that form
+  writes: `9999-12-31T23:59:59-01:00` is 10000-01-01T00:59:59 in UTC, and
+  `0000-01-01T00:00:00+01:00` is an instant in the year before 0000. Both
+  verifiers wrote `10000-01-01T00:59:59Z` and `-0001-12-31T23:00:00Z` into
+  the signed bytes, and accepted a credential signed over them. An
+  `issuedAt` or `expiresAt` that is such a value now does not parse: the
+  credential rejects as `PARSE_ERROR`, under `atcVersion` 1.0 and 1.1,
+  before the validity window is read and before a signed payload is built,
+  with a reason that names the member, `issuedAt` first, and quotes the
+  value as written, the same line in both verifiers. A v1.1
+  `behavioralProfile` whose `generatedAt` is such a value is not well
+  formed, and the credential rejects as `SIGNATURE_INVALID` with the reason
+  of any other profile outside its form. The range is read on the instant
+  in UTC, not on the year written: `9999-12-31T22:59:59-01:00` and
+  `0000-01-01T01:00:00+01:00`, the last second of 9999 and the first of
+  0000, parse and are signed as `9999-12-31T23:59:59Z` and
+  `0000-01-01T00:00:00Z`. A CRL's timestamps and the verifier clock are
+  read as before. No fixture carries such a value and none changes.
+  `TestTimestampOutsideUTCYearsDoesNotParse`,
+  `TestTimestampAtTheEdgesOfUTCYearsParses` and
+  `TestGeneratedAtOutsideUTCYearsIsNotWellFormed` in
+  `verifiers/go/verifier/verify_test.go`, `TimestampOutsideUTCYears` in
+  `verifiers/python/test_verify.py` and
+  `scripts/test_timestamp_utc_year_range.py`, which runs both verifiers on
+  the credentials and compares their output, build each credential and sign
+  it over the bytes that carry the rewritten member.
 - The Python verifier names an unpaired UTF-16 surrogate escape in the
   `declaredPurpose` of an ATX v1.1 credential as the file writes it, as the
   Go verifier does (#421). It wrote the escape's hex digits in lower case:

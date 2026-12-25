@@ -92,6 +92,14 @@ lesson and scoped to the whole body because ATX signs it all):
     bytes between the quotes under every Go release (a plain time.Time field
     decodes the escaped form when built with Go 1.27). The members of
     scanSummary and each signatures entry are read the same way.
+  - an issuedAt or expiresAt that is in that grammar and whose instant
+    falls in UTC outside the years 0000 to 9999 rejects as PARSE_ERROR, with
+    the Go reference verifier's reason, before any step reads the
+    credential: the signed payload carries both in UTC to whole seconds, and
+    such an instant has no YYYY-MM-DDTHH:MM:SSZ form (core.md section 1.3a.2
+    rule 7 as of atx-spec commit dff12365be7d3b1de340fe5038b0367cc3a4a3cf;
+    _outside_utc_years). Under atcVersion 1.1 a behavioralProfile whose
+    generatedAt is such an instant is outside its form (below).
   - under atcVersion 1.1 a scanSummary member outside its type, or a
     scanSummary that is not an object, rejects as SIGNATURE_INVALID: the
     signed payload holds each of its six members typed (core.md section
@@ -394,6 +402,41 @@ def _format_rfc3339(t: _Instant) -> str:
     return (
         f"{year_text}-{month:02d}-{day:02d}"
         f"T{secs // 3600:02d}:{secs // 60 % 60:02d}:{secs % 60:02d}Z"
+    )
+
+
+# The first second of the year 0000 in UTC and the first second after the
+# year 9999, as _Instant counts seconds.
+_UTC_YEAR_0000 = _days_from_civil(0, 1, 1) * 86400
+_UTC_YEAR_10000 = _days_from_civil(10000, 1, 1) * 86400
+
+
+def _outside_utc_years(t: _Instant) -> bool:
+    """Whether t is an instant that falls in UTC outside the years 0000 to
+    9999 (outsideUTCYears in the Go reference verifier). A numeric offset
+    carries a value that parses there: 9999-12-31T23:59:59-01:00 is
+    10000-01-01T00:59:59 in UTC, and 0000-01-01T00:00:00+01:00 is an instant
+    in the year before 0000. Such an instant has no YYYY-MM-DDTHH:MM:SSZ
+    form, the form the signed bytes carry issuedAt, expiresAt and
+    behavioralProfile.generatedAt in, and _format_rfc3339 writes it with a
+    year of five digits or a negative year. core.md section 1.3a.2 rule 7, as
+    of atx-spec commit dff12365be7d3b1de340fe5038b0367cc3a4a3cf, has a
+    verifier reject a credential that carries one in any of the three members
+    instead: an issuedAt or expiresAt does not parse (verify_fixture, before
+    any step reads the credential), and a behavioralProfile whose generatedAt
+    is one is not well formed (_project_behavioral_profile)."""
+    return not _UTC_YEAR_0000 <= t.seconds < _UTC_YEAR_10000
+
+
+def _utc_year_reason(name: str, wire: str) -> str:
+    """The reason verify_fixture rejects a credential with when the member
+    name, issuedAt or expiresAt, is written as wire, a timestamp
+    _outside_utc_years refuses: the Go reference verifier's line
+    (utcYearReason)."""
+    return (
+        f"{name} {_go_quote(wire)} is an instant outside the years 0000 to 9999 in UTC, "
+        "which has no YYYY-MM-DDTHH:MM:SSZ form in the signed bytes "
+        "(core.md section 1.3a.2 rule 7)"
     )
 
 
@@ -1317,8 +1360,10 @@ def _project_behavioral_profile(profile: Any) -> dict[str, Any] | None:
     exactly checksum, a JSON string, generatedAt, a timestamp, and
     observationDays, a JSON integer in int64 range, under those names as
     written; any other raises _DecodeError: one that is not an object, a
-    member outside the three or missing, a name in another case, and a
-    member that is null or outside its type. The Go verifier reads the
+    member outside the three or missing, a name in another case, a member
+    that is null or outside its type, and a generatedAt that falls in UTC
+    outside the years 0000 to 9999, which has no YYYY-MM-DDTHH:MM:SSZ form
+    (_outside_utc_years). The Go verifier reads the
     member names without encoding/json's folding and takes no null as a
     zero value there, so neither does this one."""
     if profile is None:
@@ -1335,6 +1380,11 @@ def _project_behavioral_profile(profile: Any) -> dict[str, Any] | None:
         if profile[name] is None:
             raise _DecodeError(f"behavioralProfile.{name} is null")
         decoded[name] = _decode_member(f"behavioralProfile.{name}", go_type, profile[name])
+    if _outside_utc_years(decoded["generatedAt"]):
+        raise _DecodeError(
+            f"behavioralProfile.generatedAt {_value_repr(profile['generatedAt'])} is an instant "
+            "outside the years 0000 to 9999 in UTC"
+        )
     decoded["generatedAt"] = _format_rfc3339(decoded["generatedAt"])
     return decoded
 
@@ -1586,10 +1636,20 @@ def verify_fixture(fixture: dict[str, Any]) -> VerifyResult:
             reject_category="PARSE_ERROR",
             reason=f"credential member name {_go_quote(name, ascii_only=True)} holds U+{ord(char):04X}, outside printable ASCII (strict parse: a member name in the credential, a signature entry, scanSummary or behavioralProfile must be printable ASCII, U+0020 to U+007E)",
         )
+    written = atx
     try:
         atx = _decode_credential(atx)
     except _DecodeError as exc:
         return VerifyResult(reject_category="PARSE_ERROR", reason=str(exc))
+    # An issuedAt or expiresAt that falls in UTC outside the years 0000 to
+    # 9999 does not parse (_outside_utc_years): the credential is refused
+    # here, issuedAt first, before the validity window is read and before
+    # either signed payload is built from it. The reason quotes the value as
+    # the credential writes it, under the name the decoder matched it by.
+    for name in ("issuedAt", "expiresAt"):
+        if _outside_utc_years(atx[name]):
+            wire = _members_by_folded_name(written)[_fold_key(name)][-1]
+            return VerifyResult(reject_category="PARSE_ERROR", reason=_utc_year_reason(name, wire))
 
     try:
         now = _parse_rfc3339(vs["clockRfc3339"])
