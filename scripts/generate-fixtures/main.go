@@ -1010,6 +1010,21 @@ func main() {
 				ExpectedOutcome{VerifyResult: "ACCEPT"},
 				atx)
 		}},
+		{"fixtures/v1_1-trust-score-long-literal-hybrid.json", func() Fixture {
+			// The hybrid baseline with its signed trustScore, 87.5, written
+			// after signing as a 903-digit literal (atx-conformance#308;
+			// trustScoreWrites holds the text). ATX holds trustScore as a
+			// float64, which cannot carry the literal, so main writes it at
+			// the byte level.
+			atx := newBaselineV11ATX()
+			atx.Signatures = []ATCSignature{signV11WithKey(primary, atx), signMLDSAV11(atx)}
+			return wrap("atx-v1_1/trust-score-long-literal-hybrid",
+				"The v1_1-baseline-valid-hybrid credential, both signatures byte for byte, with its trustScore written as a number of 903 digits and an exponent part: 875, 899 zeros, 1, then e-901. Its value is 87.5 plus 10^-901, more digits than a float64 holds; the float64 nearest it is 87.5. The TBS carries trustScore as its value with six fractional digits (atx-spec \u00a71.3a.2 rule 3), 87.500000 whether the value is rounded to a float64 first or formatted from every digit written, so both signatures cover it. Verifier MUST ACCEPT. A verifier whose number parser keeps only the leading digits of a long literal and places the decimal point by the digits it kept reads another value and wrongly REJECTs.",
+				[]KeypairRef{keypairRefFor(primary, "vectors/issuer-primary.json"), mldsaRef},
+				hybridVerifierState,
+				ExpectedOutcome{VerifyResult: "ACCEPT"},
+				atx)
+		}},
 		{"fixtures/v1_1-hybrid-mldsa-tampered.json", func() Fixture {
 			// The forged-post-quantum control. The hybrid baseline with the
 			// Ed25519 signature entry left intact and one bit of the ML-DSA-65
@@ -1798,11 +1813,15 @@ func main() {
 			write, ok = scanSummaryWrites[fs.writePath]
 			written, member = scanSummaryWritten, "scanSummary"
 		}
+		if !ok {
+			write, ok = trustScoreWrites[fs.writePath]
+			written, member = trustScoreWritten, "trustScore"
+		}
 		if ok {
-			// ATCBehavioralProfile and ATCScanSummary cannot hold the
-			// member these fixtures carry, so it is written at the byte
-			// level after signing. Every other byte is the credential the
-			// signature covers; in v1_1-scan-summary-extra-member-signed.json
+			// ATCBehavioralProfile, ATCScanSummary and the float64
+			// trustScore of ATX cannot hold what these fixtures carry, so
+			// it is written at the byte level after signing. Every other
+			// byte is the credential the signature covers; in v1_1-scan-summary-extra-member-signed.json
 			// it covers the written member too.
 			b, err := os.ReadFile(path) //nolint:gosec // G304: file just written above
 			must(err)
@@ -1850,6 +1869,11 @@ func main() {
 	for path := range scanSummaryWrites {
 		if !scanSummaryWritten[path] {
 			panic("scanSummaryWrites names no fixture: " + path)
+		}
+	}
+	for path := range trustScoreWrites {
+		if !trustScoreWritten[path] {
+			panic("trustScoreWrites names no fixture: " + path)
 		}
 	}
 
@@ -1930,6 +1954,22 @@ var scanSummaryWrites = map[string]struct{ from, to string }{
 // scanSummaryWritten records which scanSummaryWrites entries main applied;
 // main fails on an entry that names no fixture.
 var scanSummaryWritten = map[string]bool{}
+
+// trustScoreWrites is the byte-level write main makes after signing in each
+// trustScore literal fixture (atx-conformance#308): the text it replaces,
+// which the fixture must hold exactly once, and the text it writes in its
+// place. The literal's value is 87.5 plus 10^-901, which formats to the
+// signed 87.500000.
+var trustScoreWrites = map[string]struct{ from, to string }{
+	"fixtures/v1_1-trust-score-long-literal-hybrid.json": {
+		"    \"trustScore\": 87.5,\n",
+		"    \"trustScore\": 875" + strings.Repeat("0", 899) + "1e-901,\n",
+	},
+}
+
+// trustScoreWritten records which trustScoreWrites entries main applied;
+// main fails on an entry that names no fixture.
+var trustScoreWritten = map[string]bool{}
 
 // logIndex returns a pointer to the log-assigned issuance index, so a fixture
 // can omit transparencyLogIndex entirely by leaving the field nil. The field is
@@ -2111,6 +2151,7 @@ var fixtureRequirements = map[string]string{
 	"atx-v1/cross-issuer-key":                           "§1.3 step 4, key eligibility: under atcVersion 1.0 only a key resolved for the issuerDid is eligible, so a signature made with another trusted authority's key is a signature failure",
 	"atx-v1_1/ed25519-only":                             "§13, Cryptographic agility: a credential whose atcVersion is 1.1 and whose signatures declare no ML-DSA-65 entry is a signature failure, whether or not every entry it declares verifies",
 	"atx-v1_1/no-transparency-log-index-hybrid":         "§1.1: transparencyLogIndex is optional and outside JCS(TBS), so a v1.1 credential that omits it is accepted",
+	"atx-v1_1/trust-score-long-literal-hybrid":          "§1.3a.2 rule 3: the TBS carries trustScore as its numeric value with six fractional digits, so a trustScore written with 903 digits whose value formats to the signed 87.500000 is covered by the signatures and accepted",
 	"atx-v1_1/baseline-valid-hybrid":                    "§1.3 step 5: every declared signature verifies, the ML-DSA-65 signature included, so a v1.1 hybrid credential is accepted",
 	"atx-v1_1/hybrid-mldsa-tampered":                    "§1.3 step 5: a declared ML-DSA-65 signature that does not verify is a signature failure, although the Ed25519 signature verifies",
 	"atx-v1_1/hybrid-pq-only":                           "§13, Cryptographic agility: a credential that declares an ML-DSA-65 signature must also carry a verifying Ed25519 signature, so an ML-DSA-65 signature alone is a signature failure",

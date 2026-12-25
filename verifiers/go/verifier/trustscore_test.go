@@ -2,9 +2,11 @@ package verifier
 
 import (
 	"crypto/sha256"
+	"encoding/json"
 	"errors"
 	"math"
 	"math/big"
+	"reflect"
 	"strconv"
 	"strings"
 	"testing"
@@ -85,6 +87,37 @@ func TestTrustScoreReadAsWritten(t *testing.T) {
 	const notNumber = "json: cannot unmarshal string into Go struct field atx.trustScore of type float64"
 	if got := verify(withMembers(t, v10, map[string]string{"trustScore": `"87.5"`})); got.RejectCategory != "PARSE_ERROR" || got.Reason != notNumber {
 		t.Errorf(`trustScore "87.5": %s, want REJECT[PARSE_ERROR: %s]`, got, notNumber)
+	}
+}
+
+// TestTrustScoreLongLiteralFixture pins the shipped fixture of a trustScore
+// written with more digits than a float64 holds: the literal it carries, the
+// v1.1 baseline it is a copy of in every other member, and the ACCEPT, which
+// a verifier that reads the literal as another value does not give.
+// atx-conformance#308.
+func TestTrustScoreLongLiteralFixture(t *testing.T) {
+	f, err := loadFixture(repoRoot + "/fixtures/v1_1-trust-score-long-literal-hybrid.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	literal := "875" + strings.Repeat("0", 899) + "1e-901"
+	var got, want map[string]json.RawMessage
+	if err := json.Unmarshal(f.ATX, &got); err != nil {
+		t.Fatal(err)
+	}
+	if string(got["trustScore"]) != literal {
+		t.Fatalf("trustScore is written %.40s (%d bytes), want %.40s (%d bytes)", got["trustScore"], len(got["trustScore"]), literal, len(literal))
+	}
+	base := v11Baseline(t)
+	if err := json.Unmarshal(base.ATX, &want); err != nil {
+		t.Fatal(err)
+	}
+	want["trustScore"] = got["trustScore"]
+	if !reflect.DeepEqual(got, want) {
+		t.Error("the credential differs from the v1.1 baseline in a member other than trustScore")
+	}
+	if got := verify(f); !got.Accepted {
+		t.Errorf("%s, want ACCEPT", got)
 	}
 }
 

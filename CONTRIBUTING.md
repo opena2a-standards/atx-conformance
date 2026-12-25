@@ -48,7 +48,7 @@ docs/                            scope, fixtures, gates, dependencies, network
                                  the README links), and the full output of its
                                  Go run with a JSON sidecar saying how it was
                                  taken
-fixtures/                        the 58 conformance fixtures (byte-stable JSON)
+fixtures/                        the 59 conformance fixtures (byte-stable JSON)
 jcs-vectors/                     JCS(TBS) byte-agreement vectors and the Go, Python
                                  and TypeScript canonicalizers that must agree on them
 schemas/*.schema.json            fixture-v1, conformance-profile-v1 and wall-v1 file
@@ -118,6 +118,13 @@ scripts/test_threshold_pair.py   CI gate: a requiredSignatures threshold its
                                  not (REJECT), the notCovered entry for
                                  section 3.1 step 8, and both reference
                                  verifiers' output on the pair
+scripts/test_trust_score_long_literal.py
+                                 CI gate: the fixture whose trustScore is
+                                 written with 903 digits is the v1.1 hybrid
+                                 baseline but for that literal, which formats
+                                 to the signed 87.500000; its MANIFEST.sha256
+                                 and conformance.json lines; both reference
+                                 verifiers' output on it
 scripts/test_not_covered_sections.py
                                  CI gate: each core.md section number a
                                  notCovered item names is a heading of the

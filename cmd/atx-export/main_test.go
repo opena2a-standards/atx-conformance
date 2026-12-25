@@ -65,6 +65,28 @@ func fixtureNames(t *testing.T, want string) []string {
 	return names
 }
 
+// longTrustScore is the ACCEPT fixture whose trustScore is written with 903
+// digits, which RFC 8785 writes as 87.5. The export refuses it, since a proof
+// covers the number as written (TestRefusals pins the reason).
+const longTrustScore = "v1_1-trust-score-long-literal-hybrid.json"
+
+// exportedFixtureNames is every ACCEPT fixture but longTrustScore, which has
+// to be among them.
+func exportedFixtureNames(t *testing.T) []string {
+	t.Helper()
+	var names []string
+	accept := fixtureNames(t, "ACCEPT")
+	for _, name := range accept {
+		if name != longTrustScore {
+			names = append(names, name)
+		}
+	}
+	if len(names) != len(accept)-1 {
+		t.Fatalf("%s is not an ACCEPT fixture", longTrustScore)
+	}
+	return names
+}
+
 func fixturePath(name string) string { return filepath.Join(repoDir, "fixtures", name) }
 
 // export runs the command in process and returns its exit status, stdout
@@ -148,12 +170,12 @@ func TestNativeSignaturesVerifyOverNativeBytes(t *testing.T) {
 	t.Logf("%d ACCEPT fixtures", len(names))
 }
 
-// TestExportIsDeterministic runs the export twice for every ACCEPT fixture,
-// and twice with --mldsa65-proof for every ACCEPT fixture that carries an
-// ML-DSA-65 signature, and requires identical bytes.
+// TestExportIsDeterministic runs the export twice for every ACCEPT fixture
+// but longTrustScore, and twice with --mldsa65-proof for each of them that
+// carries an ML-DSA-65 signature, and requires identical bytes.
 func TestExportIsDeterministic(t *testing.T) {
 	withPQ := 0
-	for _, name := range fixtureNames(t, "ACCEPT") {
+	for _, name := range exportedFixtureNames(t) {
 		variants := [][]string{{"--form", "vc"}}
 		if hasMLDSA65(t, name) {
 			variants = append(variants, []string{"--form", "vc", "--mldsa65-proof"})
@@ -179,12 +201,12 @@ func TestExportIsDeterministic(t *testing.T) {
 	}
 }
 
-// TestExportedCredential checks, for every ACCEPT fixture, the credential's
-// members, its canonical form, and each proof under the suite's Verify Proof
+// TestExportedCredential checks, for every ACCEPT fixture but
+// longTrustScore, the credential's members, its canonical form, and each proof under the suite's Verify Proof
 // algorithm with the public key the fixture's keypairRefs give for the
 // proof's verificationMethod.
 func TestExportedCredential(t *testing.T) {
-	for _, name := range fixtureNames(t, "ACCEPT") {
+	for _, name := range exportedFixtureNames(t) {
 		f, err := readFixture(fixturePath(name))
 		if err != nil {
 			t.Fatal(err)
@@ -487,6 +509,8 @@ func TestRefusals(t *testing.T) {
 			"atx-export: no native signature covers declaredPurpose: the number 1000.0 is written with a fraction or an exponent part, not as an integer; not re-signing\n"},
 		{"declaredPurpose number with an upper-case exponent part", []string{"--form", "vc", fixturePath("v1_1-declared-purpose-integer-respelled-upper-exponent.json")}, exitNativeSignature,
 			"atx-export: no native signature covers declaredPurpose: the number 1E3 is written with a fraction or an exponent part, not as an integer; not re-signing\n"},
+		{"trustScore written with 903 digits", []string{"--form", "vc", fixturePath(longTrustScore)}, exitNativeSignature,
+			"atx-export: the credential cannot hold the number 875" + strings.Repeat("0", 899) + "1e-901 in trustScore as written: RFC 8785 writes it as 87.5; not re-signing\n"},
 		{"case-variant member", []string{"--form", "vc", fixturePath("v1_1-case-variant-member.json")}, exitInput,
 			`differs from member "trustLevel" only by letter case`},
 		{"duplicate member", []string{"--form", "vc", fixturePath("v1_1-duplicate-purpose-member.json")}, exitInput,
