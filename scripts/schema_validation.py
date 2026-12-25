@@ -260,6 +260,17 @@ class _Unalterable(str):
     the case alters. The text names the member."""
 
 
+# A revocation list entry with the members of ATP-SPEC §8.1, the form of a
+# `verifierState.crl` entry that names the agent by agentDid.
+ATP_REVOCATION_ENTRY = {
+    "agentDid": "did:opena2a:agent:agent_conformance_test_001",
+    "revokedAt": "2026-05-23T12:00:00Z",
+    "reason": "security_incident",
+    "transparencyLogIndex": 1847300,
+    "revokedByKeyId": "did:opena2a:authority:opena2a.org#key-v3",
+}
+
+
 def _altered(doc: object, change) -> object:
     """A deep copy of `doc` with `change` applied. A tracked document that has
     lost the member `change` reaches for yields an _Unalterable instead, so the
@@ -326,8 +337,22 @@ def _self_test_cases(reject: object, accept: object,
          _altered(reject, lambda d: d["verifierState"]["publicKeys"][0].update(publicKeyHex="not-hex")), False),
         ("verifier clock that is not RFC 3339",
          _altered(reject, lambda d: d["verifierState"].update(clockRfc3339="2026-05-23")), False),
-        ("CRL entry with no agentId",
+        ("CRL entry that names the agent by neither agentDid nor agentId",
          _altered(reject, lambda d: d["verifierState"]["crl"]["entries"][0].pop("agentId")), False),
+        ("CRL entry that names the agent by agentDid, with the ATP §8.1 members, conforms",
+         _altered(reject, lambda d: d["verifierState"]["crl"].update(entries=[dict(ATP_REVOCATION_ENTRY)])), True),
+        ("CRL entry by agentDid with no transparencyLogIndex conforms",
+         _altered(reject, lambda d: d["verifierState"]["crl"].update(entries=[
+             {k: v for k, v in ATP_REVOCATION_ENTRY.items() if k != "transparencyLogIndex"}])), True),
+        ("CRL entry by agentDid with no revokedByKeyId",
+         _altered(reject, lambda d: d["verifierState"]["crl"].update(entries=[
+             {k: v for k, v in ATP_REVOCATION_ENTRY.items() if k != "revokedByKeyId"}])), False),
+        ("CRL entry that names the agent by both agentDid and agentId",
+         _altered(reject, lambda d: d["verifierState"]["crl"]["entries"][0].update(
+             agentDid=ATP_REVOCATION_ENTRY["agentDid"])), False),
+        ("CRL entry by agentDid whose agentDid is not a DID",
+         _altered(reject, lambda d: d["verifierState"]["crl"].update(entries=[
+             dict(ATP_REVOCATION_ENTRY, agentDid="agent_conformance_test_001")])), False),
         ("spec citation with no section",
          _altered(reject, lambda d: d["spec"][0].pop("section")), False),
         ("atx that is not an object",

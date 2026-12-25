@@ -113,6 +113,14 @@ scripts/test_check_wall.py       CI gate: check_wall.py's cases, each on a git
                                  wall-v1 schema against the members and forms
                                  the check holds; wall/verifiers.json against
                                  that schema
+scripts/test_revocation_entry_agent_did.py
+                                 CI gate: both reference verifiers' output on
+                                 fixtures built in the test from
+                                 revoked-crl-only.json, whose list names the
+                                 agent by agentDid (REVOKED), names another
+                                 agentDid (ACCEPT) or holds an entry naming
+                                 no agent (refused); the fixture schema
+                                 against an entry in each form
 scripts/test_threshold_pair.py   CI gate: a requiredSignatures threshold its
                                  credential meets (ACCEPT) beside one it does
                                  not (REJECT), the notCovered entry for

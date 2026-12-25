@@ -1336,7 +1336,9 @@ GO_WRAPPER_VERDICTS = (
     (BASELINE_CRL, ("verifierState", "crl", "entries"), KEEP, "Entries", "REVOKED"),
     (BASELINE_CRL, ("verifierState", "crl", "entries", 0, "agentId"), KEEP, "AGENTID", "REVOKED"),
     (BASELINE_CRL, ("verifierState", "crl"), "null", None, "ACCEPT"),
-    (BASELINE_CRL, ("verifierState", "crl", "entries"), "[null]", None, "ACCEPT"),
+    # A null entry names no agent: the list is refused.
+    (BASELINE_CRL, ("verifierState", "crl", "entries"), "[null]", None, "VERIFIER_CONFIG_ERROR"),
+    (BASELINE_CRL, ("verifierState", "crl", "entries"), "[]", None, "ACCEPT"),
     (BASELINE_CRL, ("verifierState", "crl", "revokedAt"), '"not-a-date"', None, "REVOKED"),
     # Recorded from the Go reference verifier built with Go 1.26.3. A null
     # nextUpdate is Go's zero time, long past; a null issuedAt is too, and a
@@ -5646,6 +5648,150 @@ class GoReleaseOfEachParseFloatReading(unittest.TestCase):
         ):
             with self.subTest(text=text):
                 self.assertEqual(_parse_float_readings_without_release(text), [])
+
+
+# A revocation list entry in the ATP-SPEC section 8.1 form, naming did, and
+# one in the form of the shipped fixture lists, naming agent_id, as raw JSON.
+def _atp_entry(did: str) -> str:
+    return json.dumps({
+        "agentDid": did,
+        "revokedAt": "2026-05-23T12:00:00Z",
+        "reason": "key_compromise",
+        "transparencyLogIndex": 1847300,
+        "revokedByKeyId": "did:opena2a:authority:opena2a.org#key-v3",
+    })
+
+
+def _agent_id_entry(agent_id: str) -> str:
+    return json.dumps({"agentId": agent_id, "revokedAt": "2026-05-23T12:00:00Z", "reason": "key compromise (test)"})
+
+
+class RevocationEntryNamesTheAgentByDid(unittest.TestCase):
+    """How step 3 reads a revocation list entry (atx-spec core.md section 1.3
+    step 6, atx-spec#49). An entry names the revoked agent by agentDid, the
+    form of an ATP-SPEC section 8.1 revocation entry, and is compared with
+    the credential's agentDid; or by agentId, the form the shipped fixture
+    lists carry, and is compared with the credential's agentId. A list with
+    an entry that names neither, or both, is refused.
+
+    Each case is fixtures/revoked-crl-only.json, the accepted v1.0 baseline
+    credential with its own revoked flag false, with the entries of its list
+    replaced, so the list alone decides the verdict. The Go reference
+    verifier's TestRevocationEntryNamesTheAgentByDID holds the same cases."""
+
+    ENTRIES = ("verifierState", "crl", "entries")
+    OTHER = "did:opena2a:agent:another_agent"
+
+    def setUp(self):
+        atx = json.loads(BASELINE_CRL.read_text())["atx"]
+        self.agent_did, self.agent_id = atx["agentDid"], atx["agentId"]
+        self.assertIs(atx["revoked"], False)
+        self.assertTrue(self.agent_did and self.agent_id)
+        self.assertNotEqual(self.agent_did, self.agent_id)
+
+    def verdict(self, entries: str) -> verify.VerifyResult:
+        return _fixture_verdict(BASELINE_CRL, self.ENTRIES, entries)
+
+    def test_an_agent_listed_by_agent_did_is_revoked(self):
+        did = json.dumps(self.agent_did)
+        for entries, reason in (
+            (f"[{_atp_entry(self.agent_did)}]", "agent appears on CRL: key_compromise"),
+            # transparencyLogIndex is optional in ATP-SPEC section 8.1.
+            (
+                '[{"agentDid": %s, "revokedAt": "2026-05-23T12:00:00Z", "reason": "unspecified", "revokedByKeyId": "k"}]' % did,
+                "agent appears on CRL: unspecified",
+            ),
+            (f"[{_atp_entry(self.OTHER)}, {_atp_entry(self.agent_did)}]", "agent appears on CRL: key_compromise"),
+            # Go matches the member name under its case folding.
+            ('[{"AGENTDID": %s}]' % did, "agent appears on CRL: "),
+        ):
+            with self.subTest(entries=entries):
+                got = self.verdict(entries)
+                self.assertEqual(_outcome(got), "REVOKED", got.reason)
+                self.assertEqual(got.reason, reason)
+
+    def test_a_list_that_names_another_agent_did_does_not_revoke(self):
+        for entries in (
+            f"[{_atp_entry(self.OTHER)}]",
+            # Each name is compared with the credential member of that name.
+            f"[{_atp_entry(self.agent_id)}]",
+            f"[{_agent_id_entry(self.agent_did)}]",
+            f"[{_agent_id_entry('another_agent')}]",
+            "[]",
+        ):
+            with self.subTest(entries=entries):
+                got = self.verdict(entries)
+                self.assertEqual(_outcome(got), "ACCEPT", got.reason)
+
+    def test_an_agent_listed_by_agent_id_is_still_revoked(self):
+        got = self.verdict(f"[{_agent_id_entry(self.agent_id)}]")
+        self.assertEqual(_outcome(got), "REVOKED", got.reason)
+        self.assertEqual(got.reason, "agent appears on CRL: key compromise (test)")
+
+    def test_an_entry_that_names_neither_or_both_is_refused(self):
+        neither = "it names neither agentDid nor agentId"
+        for entries, reason in (
+            ('[{"revokedAt": "2026-05-23T12:00:00Z", "reason": "key_compromise"}]', f"bad crl entry 0: {neither}"),
+            # The first entry lists the agent; the list is refused all the same.
+            ('[%s, {"reason": "x"}]' % _atp_entry(self.agent_did), f"bad crl entry 1: {neither}"),
+            ('[{"agentDid": ""}]', f"bad crl entry 0: {neither}"),
+            ('[{"agentDid": null, "agentId": null}]', f"bad crl entry 0: {neither}"),
+            ("[null]", f"bad crl entry 0: {neither}"),
+            (
+                '[{"agentDid": %s, "agentId": %s}]' % (json.dumps(self.OTHER), json.dumps(self.agent_id)),
+                "bad crl entry 0: it names both agentDid and agentId",
+            ),
+        ):
+            with self.subTest(entries=entries):
+                got = self.verdict(entries)
+                self.assertEqual(_outcome(got), "VERIFIER_CONFIG_ERROR", got.reason)
+                self.assertEqual(got.reason, reason)
+
+    def test_a_refused_list_is_reported_before_the_credential_is_read(self):
+        # As a bad clock or threshold is: the credential's own revoked flag
+        # and its expiry do not come first.
+        fixture = json.loads(BASELINE_CRL.read_text())
+        fixture["verifierState"]["crl"]["entries"] = [{"reason": "x"}]
+        fixture["atx"]["revoked"] = True
+        fixture["atx"]["expiresAt"] = "2000-01-01T00:00:00Z"
+        got = verify.verify_fixture(fixture)
+        self.assertEqual(_outcome(got), "VERIFIER_CONFIG_ERROR", got.reason)
+
+    def test_an_entry_member_outside_its_type_is_a_load_error(self):
+        for entry, member in (
+            ('{"agentDid": 7}', "agentDid"),
+            ('{"agentDid": "did:x:a", "revokedByKeyId": 7}', "revokedByKeyId"),
+            ('{"agentDid": "did:x:a", "transparencyLogIndex": "1847300"}', "transparencyLogIndex"),
+            ('{"agentDid": "did:x:a", "transparencyLogIndex": 1.5}', "transparencyLogIndex"),
+        ):
+            with self.subTest(entry=entry), tempfile.TemporaryDirectory() as tmp:
+                written = _write_fixture_at(Path(tmp), "w.json", BASELINE_CRL, self.ENTRIES, f"[{entry}]")
+                with self.assertRaises(ValueError) as raised:
+                    verify._expected_outcome(verify.load_fixture(written))
+                self.assertTrue(
+                    str(raised.exception).startswith(f"verifierState.crl.entries[0].{member} "), raised.exception
+                )
+
+    def test_the_shipped_lists_keep_their_verdicts(self):
+        # The seven fixtures whose verifier state holds or requires a list
+        # write their entries with agentId.
+        outcomes = {
+            "revoked.json": "REVOKED",
+            "revoked-crl-only.json": "REVOKED",
+            "v1_1-crl-fresh-agent-absent-hybrid.json": "ACCEPT",
+            "v1_1-crl-past-nextupdate-beyond-skew-hybrid.json": "REVOCATION_UNKNOWN",
+            "v1_1-crl-issued-after-clock-beyond-skew-hybrid.json": "REVOCATION_UNKNOWN",
+            "v1_1-crl-past-nextupdate-lists-agent-hybrid.json": "REVOKED",
+            "v1_1-crl-required-none-held-hybrid.json": "REVOCATION_UNKNOWN",
+        }
+        for name, outcome in outcomes.items():
+            with self.subTest(fixture=name):
+                path = ROOT / "fixtures" / name
+                for entry in (json.loads(path.read_text())["verifierState"].get("crl") or {}).get("entries", []):
+                    self.assertIn("agentId", entry)
+                    self.assertNotIn("agentDid", entry)
+                got = verify.verify_fixture(verify.load_fixture(path))
+                self.assertEqual(_outcome(got), outcome, got.reason)
 
 
 if __name__ == "__main__":

@@ -3841,3 +3841,96 @@ func TestSuitePinsBehavioralProfileForm(t *testing.T) {
 		}
 	}
 }
+
+// TestRevocationEntryNamesTheAgentByDID pins how step 3 reads a revocation
+// list entry (atx-spec core.md §1.3 step 6, atx-spec#49). An entry names the
+// revoked agent by agentDid, the form of an ATP-SPEC §8.1 revocation entry
+// (agentDid, revokedAt, reason, revokedByKeyId and, optionally,
+// transparencyLogIndex), and is compared with the credential's agentDid; or
+// it names the agent by agentId, the form the shipped fixture lists carry,
+// and is compared with the credential's agentId. An entry that names
+// neither, or both, is a list this verifier refuses (VERIFIER_CONFIG_ERROR):
+// skipping an entry it cannot read keeps a revoked agent trusted.
+//
+// Each case is fixtures/revoked-crl-only.json, the accepted v1.0 baseline
+// credential with its own revoked flag false, with the entries of its list
+// replaced, so the list alone decides the verdict.
+func TestRevocationEntryNamesTheAgentByDID(t *testing.T) {
+	base, err := loadFixture(repoRoot + "/fixtures/revoked-crl-only.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var a atx
+	if err := json.Unmarshal(base.ATX, &a); err != nil {
+		t.Fatal(err)
+	}
+	if a.Revoked || a.AgentDID == "" || a.AgentID == "" || a.AgentDID == a.AgentID {
+		t.Fatalf("revoked-crl-only.json: revoked %v, agentDid %q, agentId %q; want an unrevoked credential with two distinct names", a.Revoked, a.AgentDID, a.AgentID)
+	}
+	// atp is an entry in the ATP-SPEC §8.1 form naming did.
+	atp := func(did string) string {
+		return `{"agentDid":` + strconv.Quote(did) + `,"revokedAt":"2026-05-23T12:00:00Z","reason":"key_compromise","transparencyLogIndex":1847300,"revokedByKeyId":"did:opena2a:authority:opena2a.org#key-v3"}`
+	}
+	// legacy is an entry in the form of the shipped fixture lists naming id.
+	legacy := func(id string) string {
+		return `{"agentId":` + strconv.Quote(id) + `,"revokedAt":"2026-05-23T12:00:00Z","reason":"key compromise (test)"}`
+	}
+	const other = "did:opena2a:agent:another_agent"
+	for _, c := range []struct {
+		name, entries string
+		// category is the reject category, "" for ACCEPT; reason is a
+		// substring of the reason.
+		category, reason string
+	}{
+		{"listed by agentDid", "[" + atp(a.AgentDID) + "]", "REVOKED", "agent appears on CRL: key_compromise"},
+		{"listed by agentDid, without the optional transparencyLogIndex",
+			`[{"agentDid":` + strconv.Quote(a.AgentDID) + `,"revokedAt":"2026-05-23T12:00:00Z","reason":"unspecified","revokedByKeyId":"k"}]`,
+			"REVOKED", "agent appears on CRL: unspecified"},
+		{"listed by agentDid after an entry for another agent", "[" + atp(other) + "," + atp(a.AgentDID) + "]", "REVOKED", "agent appears on CRL"},
+		{"the member name in another case", `[{"AGENTDID":` + strconv.Quote(a.AgentDID) + `}]`, "REVOKED", "agent appears on CRL"},
+		{"the list names another agentDid", "[" + atp(other) + "]", "", ""},
+		{"an agentDid entry holding the credential's agentId", "[" + atp(a.AgentID) + "]", "", ""},
+		{"an agentId entry holding the credential's agentDid", "[" + legacy(a.AgentDID) + "]", "", ""},
+		{"listed by agentId, as the shipped lists write it", "[" + legacy(a.AgentID) + "]", "REVOKED", "agent appears on CRL: key compromise (test)"},
+		{"the list names another agentId", "[" + legacy("another_agent") + "]", "", ""},
+		{"an entry with neither name", `[{"revokedAt":"2026-05-23T12:00:00Z","reason":"key_compromise"}]`, "VERIFIER_CONFIG_ERROR", "bad crl entry 0: it names neither agentDid nor agentId"},
+		{"an entry with neither name after one that lists the agent", "[" + atp(a.AgentDID) + `,{"reason":"x"}]`, "VERIFIER_CONFIG_ERROR", "bad crl entry 1: it names neither agentDid nor agentId"},
+		{"an entry with an empty agentDid", `[{"agentDid":""}]`, "VERIFIER_CONFIG_ERROR", "bad crl entry 0: it names neither agentDid nor agentId"},
+		{"a null entry", `[null]`, "VERIFIER_CONFIG_ERROR", "bad crl entry 0: it names neither agentDid nor agentId"},
+		{"an entry with both names", `[{"agentDid":` + strconv.Quote(other) + `,"agentId":` + strconv.Quote(a.AgentID) + `}]`, "VERIFIER_CONFIG_ERROR", "bad crl entry 0: it names both agentDid and agentId"},
+		{"no entries", `[]`, "", ""},
+	} {
+		f := base
+		list := *base.VerifierState.CRL
+		list.Entries = nil
+		if err := json.Unmarshal([]byte(c.entries), &list.Entries); err != nil {
+			t.Errorf("%s: %v", c.name, err)
+			continue
+		}
+		f.VerifierState.CRL = &list
+		got := verify(f)
+		if c.category == "" {
+			if !got.Accepted {
+				t.Errorf("%s: got %s, want ACCEPT", c.name, got)
+			}
+			continue
+		}
+		if got.Accepted || got.RejectCategory != c.category || !strings.Contains(got.Reason, c.reason) {
+			t.Errorf("%s: got %s, want REJECT %s with a reason containing %q", c.name, got, c.category, c.reason)
+		}
+	}
+
+	// The members of an entry are typed: one outside its type fails to load
+	// the fixture, as a revokedAt outside the timestamp grammar does.
+	for _, entry := range []string{
+		`{"agentDid":7}`,
+		`{"agentDid":"did:x:a","revokedByKeyId":7}`,
+		`{"agentDid":"did:x:a","transparencyLogIndex":"1847300"}`,
+		`{"agentDid":"did:x:a","transparencyLogIndex":1.5}`,
+	} {
+		var f fixture
+		if err := json.Unmarshal([]byte(`{"verifierState":{"crl":{"entries":[`+entry+`]}}}`), &f); err == nil {
+			t.Errorf("CRL entry %s: the fixture loaded, want a load error", entry)
+		}
+	}
+}

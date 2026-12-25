@@ -36,7 +36,12 @@ Spec coverage:
     the Ed25519 signatures must verify under at least that many distinct
     keys, the k-of-n threshold of core.md section 3.1 step 8), expiry,
     revocation (the credential's revoked flag, the agent's entry on the
-    verifier's CRL whatever the list's dates, then the list's nextUpdate and
+    verifier's CRL whatever the list's dates, an entry naming the agent by
+    agentDid, the form of an ATP-SPEC section 8.1 revocation entry, compared
+    with the credential's agentDid, or by agentId, the form the shipped
+    fixture lists carry, compared with its agentId, and a list with an entry
+    that names neither, or both, refused as VERIFIER_CONFIG_ERROR before any
+    step reads the credential, then the list's nextUpdate and
     issuedAt within the 60 seconds of skew of ATP-SPEC section 10.2, and a
     list required and not held; the list's signature is not verified),
     issuer-trust, and the distinct signer-authority count of core.md section
@@ -1030,7 +1035,21 @@ _CRL_TYPES = {
     "entries": "[]crlEntry",
     "signature": "string",
 }
-_CRL_ENTRY_TYPES = {"agentId": "string", "revokedAt": "time.Time", "reason": "string"}
+# One entry of a held revocation list, as the Go reference verifier's crlEntry
+# struct declares it. It names the revoked agent in one of two forms: by
+# agentDid, the form of an ATP-SPEC section 8.1 revocation entry (agentDid,
+# revokedAt, reason, revokedByKeyId and, optionally, transparencyLogIndex),
+# or by agentId, the form the shipped fixture lists carry (agentId,
+# revokedAt, reason). revokedByKeyId and transparencyLogIndex are decoded, so
+# one outside its type fails to load the fixture, and are not otherwise read.
+_CRL_ENTRY_TYPES = {
+    "agentDid": "string",
+    "agentId": "string",
+    "revokedAt": "time.Time",
+    "reason": "string",
+    "revokedByKeyId": "string",
+    "transparencyLogIndex": "int64",
+}
 
 # Each struct type above by its Go name. A go_type of "[]T" is a slice of T,
 # and "*T" a pointer to T, which a null leaves nil (None).
@@ -1499,10 +1518,38 @@ def _distinct_authorities(nodes: list[tuple[str, tuple[str, bytes]]]) -> int:
     return sum(1 for i in range(len(nodes)) if find(i) == i)
 
 
+def _bad_crl_entry(crl: dict[str, Any] | None) -> str | None:
+    """The reason a held revocation list is refused for one of its entries,
+    or None: the first entry that names the agent by neither agentDid nor
+    agentId (absent, null and "" alike), or by both. The fixture format
+    allows neither (schemas/fixture-v1.schema.json). An entry this verifier
+    cannot match to an agent is not skipped: skipping it keeps a revoked
+    agent trusted. Mirrors badCRLEntry in ../go."""
+    if crl is None:
+        return None
+    for i, entry in enumerate(crl["entries"]):
+        if not entry["agentDid"] and not entry["agentId"]:
+            return f"bad crl entry {i}: it names neither agentDid nor agentId"
+        if entry["agentDid"] and entry["agentId"]:
+            return f"bad crl entry {i}: it names both agentDid and agentId"
+    return None
+
+
+def _crl_entry_lists(entry: dict[str, Any], atx: dict[str, Any]) -> bool:
+    """Whether a revocation list entry names the credential's agent: an
+    agentDid entry by the credential's agentDid, the key core.md section 1.3
+    step 6 names, an agentId entry by its agentId. An empty name is no name,
+    so an entry never lists a credential through a member it lacks."""
+    if entry["agentDid"]:
+        return entry["agentDid"] == atx["agentDid"]
+    return bool(entry["agentId"]) and entry["agentId"] == atx["agentId"]
+
+
 def verify_fixture(fixture: dict[str, Any]) -> VerifyResult:
     # The Go reference verifier decodes the verifier state into typed fields,
-    # so its strings are read the way the credential's are: the CRL's agentId
-    # and the trusted issuers are compared with decoded credential members.
+    # so its strings are read the way the credential's are: the CRL's agentDid
+    # and agentId and the trusted issuers are compared with decoded credential
+    # members.
     # Raises ValueError for a fixture that verifier fails to load. fixture is
     # what load_fixture returns, not a plain json.load result, which has
     # already dropped the earlier copy of a member written twice.
@@ -1560,6 +1607,13 @@ def verify_fixture(fixture: dict[str, Any]) -> VerifyResult:
             reason=f"bad requiredSignatures: {required} is not a positive integer",
         )
 
+    # A held revocation list is verifier configuration too: one with an entry
+    # that names the agent by neither agentDid nor agentId, or by both, is
+    # reported here, whatever the credential holds (_bad_crl_entry).
+    bad_entry = _bad_crl_entry(vs["crl"])
+    if bad_entry is not None:
+        return VerifyResult(reject_category="VERIFIER_CONFIG_ERROR", reason=bad_entry)
+
     # Step 1: schema version. Dispatch on atcVersion: "1.0" verifies the legacy
     # pipe form, "1.1" verifies JCS(TBS) (atx-spec §1.3a).
     version = atx.get("atcVersion")
@@ -1578,7 +1632,9 @@ def verify_fixture(fixture: dict[str, Any]) -> VerifyResult:
         )
 
     # Step 3: revocation (core.md section 1.3 step 6). The revoked flag, then
-    # the agent's entry on a held CRL, which revokes whatever the list's
+    # the agent's entry on a held CRL, looked up by the credential's agentDid
+    # in an entry that names an agentDid and by its agentId in one that names
+    # an agentId (_crl_entry_lists), which revokes whatever the list's
     # dates: an entry stays true after its list ages, and only the silence of
     # a list past its nextUpdate stops being evidence. Then the list's
     # freshness within ATP_MAX_SKEW_SECONDS, nextUpdate before issuedAt, then
@@ -1589,7 +1645,7 @@ def verify_fixture(fixture: dict[str, Any]) -> VerifyResult:
     crl = vs["crl"]
     if crl is not None:
         for entry in crl["entries"]:
-            if entry["agentId"] == atx["agentId"]:
+            if _crl_entry_lists(entry, atx):
                 return VerifyResult(
                     reject_category="REVOKED",
                     reason=f"agent appears on CRL: {entry['reason']}",

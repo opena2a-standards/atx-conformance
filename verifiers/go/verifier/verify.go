@@ -51,7 +51,12 @@
 //     it.
 //   - Revocation (core.md §1.3 step 6): the credential's revoked flag, then
 //     the agent's entry on the CRL the verifier state holds, which revokes
-//     whatever the list's dates (REVOKED), then the list's freshness: a list
+//     whatever the list's dates (REVOKED). An entry names the agent by
+//     agentDid, the form of an ATP-SPEC §8.1 revocation entry, compared with
+//     the credential's agentDid, or by agentId, the form the shipped fixture
+//     lists carry, compared with its agentId; a list with an entry that
+//     names neither, or both, is refused before any step reads the
+//     credential (VERIFIER_CONFIG_ERROR). Then the list's freshness: a list
 //     whose nextUpdate is more than atpMaxSkew, the 60 seconds of ATP-SPEC
 //     §10.2, before the clock, or whose issuedAt is more than atpMaxSkew after
 //     it, says nothing about an agent it does not list (REVOCATION_UNKNOWN),
@@ -167,10 +172,55 @@ type crl struct {
 	Signature  string     `json:"signature"`
 }
 
+// crlEntry is one entry of a held revocation list. It names the revoked agent
+// in one of two forms. AgentDID is the form of an ATP-SPEC §8.1 revocation
+// entry, whose members are agentDid, revokedAt, reason, revokedByKeyId and,
+// optionally, transparencyLogIndex; step 3 compares it with the credential's
+// agentDid, the key core.md §1.3 step 6 names. AgentID is the form the
+// shipped fixture lists carry (agentId, revokedAt, reason); step 3 compares
+// it with the credential's agentId. An entry names the agent in exactly one
+// of them (badCRLEntry). RevokedByKeyID and TransparencyLogIndex are decoded,
+// so one outside its type fails to load the fixture, and are not otherwise
+// read: an entry without a transparencyLogIndex revokes as one with it does.
 type crlEntry struct {
-	AgentID   string    `json:"agentId"`
-	RevokedAt timestamp `json:"revokedAt"`
-	Reason    string    `json:"reason"`
+	AgentDID             string    `json:"agentDid"`
+	AgentID              string    `json:"agentId"`
+	RevokedAt            timestamp `json:"revokedAt"`
+	Reason               string    `json:"reason"`
+	RevokedByKeyID       string    `json:"revokedByKeyId"`
+	TransparencyLogIndex int64     `json:"transparencyLogIndex"`
+}
+
+// lists reports whether the entry names the agent of a credential whose
+// agentDid and agentId are the ones given: an agentDid entry by the
+// credential's agentDid, an agentId entry by its agentId. An empty name is no
+// name, so an entry never lists a credential through a member it lacks.
+func (e crlEntry) lists(agentDID, agentID string) bool {
+	if e.AgentDID != "" {
+		return e.AgentDID == agentDID
+	}
+	return e.AgentID != "" && e.AgentID == agentID
+}
+
+// badCRLEntry is the reason a held revocation list is refused for one of its
+// entries, or "": the first entry that names the agent by neither agentDid
+// nor agentId (absent, null and "" alike), or by both. The fixture format
+// allows neither (schemas/fixture-v1.schema.json). An entry this verifier
+// cannot match to an agent is not skipped: skipping it keeps a revoked agent
+// trusted.
+func badCRLEntry(c *crl) string {
+	if c == nil {
+		return ""
+	}
+	for i, e := range c.Entries {
+		switch {
+		case e.AgentDID == "" && e.AgentID == "":
+			return fmt.Sprintf("bad crl entry %d: it names neither agentDid nor agentId", i)
+		case e.AgentDID != "" && e.AgentID != "":
+			return fmt.Sprintf("bad crl entry %d: it names both agentDid and agentId", i)
+		}
+	}
+	return ""
 }
 
 // timestamp is a time.Time decoded by time.Time's own UnmarshalJSON, which
@@ -1276,6 +1326,13 @@ func verify(f fixture) (res result) {
 		}
 	}
 
+	// A held revocation list is verifier configuration too: one with an entry
+	// that names the agent by neither agentDid nor agentId, or by both, is
+	// reported here, whatever the credential holds (badCRLEntry).
+	if reason := badCRLEntry(f.VerifierState.CRL); reason != "" {
+		return result{RejectCategory: "VERIFIER_CONFIG_ERROR", Reason: reason}
+	}
+
 	// Step 1: schema version. Dispatch on atcVersion: "1.0" verifies the legacy
 	// pipe form, "1.1" verifies JCS(TBS) (atx-spec §1.3a).
 	if a.ATCVersion != "1.0" && a.ATCVersion != "1.1" {
@@ -1294,7 +1351,9 @@ func verify(f fixture) (res result) {
 	}
 
 	// Step 3: revocation (core.md section 1.3 step 6). The revoked flag, then
-	// the agent's entry on a held CRL, which revokes whatever the list's
+	// the agent's entry on a held CRL, looked up by the credential's agentDid
+	// in an entry that names an agentDid and by its agentId in one that names
+	// an agentId (crlEntry), which revokes whatever the list's
 	// dates: an entry stays true after its list ages, and only the silence of
 	// a list past its nextUpdate stops being evidence. Then the list's
 	// freshness within atpMaxSkew, nextUpdate before issuedAt, then a list
@@ -1304,7 +1363,7 @@ func verify(f fixture) (res result) {
 	}
 	if c := f.VerifierState.CRL; c != nil {
 		for _, e := range c.Entries {
-			if e.AgentID == a.AgentID {
+			if e.lists(a.AgentDID, a.AgentID) {
 				return result{RejectCategory: "REVOKED", Reason: "agent appears on CRL: " + e.Reason}
 			}
 		}

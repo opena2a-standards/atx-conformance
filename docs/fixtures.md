@@ -90,6 +90,19 @@ holds no list and sets `verifierState.revocationListRequired`,
 tolerates no skew is inside the bound, and rejects a list 60 seconds past its
 `nextUpdate`.
 
+An entry of the list names the revoked agent in one of two forms. In the
+form of an ATP-SPEC §8.1 revocation entry its members are `agentDid`,
+`revokedAt`, `reason`, `revokedByKeyId` and, optionally,
+`transparencyLogIndex`, and both reference verifiers compare its `agentDid`
+with the credential's `agentDid`, the key §1.3 step 6 names. In the other
+its members are `agentId`, `revokedAt` and `reason`, and they compare its
+`agentId` with the credential's `agentId`; the lists of the fixtures above
+are written this way. A list with an entry that names the agent by neither
+member, or by both, is refused as `VERIFIER_CONFIG_ERROR` before any step
+reads the credential, and
+[`schemas/fixture-v1.schema.json`](../schemas/fixture-v1.schema.json) allows
+no such entry.
+
 A fixture that holds no list and does not set `revocationListRequired`
 exercises nothing of step 6, and its verdict is that of the other steps. That
 is a mode of the fixture format; a deployed verifier has no such mode. The
