@@ -133,6 +133,13 @@ scripts/test_trust_score_long_literal.py
                                  to the signed 87.500000; its MANIFEST.sha256
                                  and conformance.json lines; both reference
                                  verifiers' output on it
+scripts/test_timestamp_utc_year_range.py
+                                 CI gate: both reference verifiers reject a
+                                 credential whose issuedAt, expiresAt or
+                                 behavioralProfile.generatedAt falls in UTC
+                                 outside the years 0000 to 9999, built and
+                                 signed by the test, accept one at either
+                                 edge of that range, and print the same bytes
 scripts/test_not_covered_sections.py
                                  CI gate: each core.md section number a
                                  notCovered item names is a heading of the

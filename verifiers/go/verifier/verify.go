@@ -24,6 +24,12 @@
 //     v1.1 signs JCS(TBS), the RFC 8785 form of the to-be-signed projection
 //     (core.md §1.3a.2). See docs/scope.md
 //     §"Canonicalization: v1.0 signs 11 fields; v1.1 signs JCS(TBS)".
+//   - Timestamps in the signed bytes: an issuedAt or expiresAt whose instant
+//     falls in UTC outside the years 0000 to 9999 does not parse
+//     (PARSE_ERROR), and a v1.1 behavioralProfile whose generatedAt is such
+//     an instant is not well formed (SIGNATURE_INVALID): it has no
+//     YYYY-MM-DDTHH:MM:SSZ form (core.md §1.3a.2 rule 7 as of atx-spec
+//     commit dff12365be7d3b1de340fe5038b0367cc3a4a3cf; outsideUTCYears).
 //   - Integers in the v1.1 signed payload: before the payload is
 //     canonicalized, one whose magnitude is above 2^53-1, outside the I-JSON
 //     exact range (RFC 7493 §2.2), is a signature failure, because JCS reads
@@ -233,17 +239,51 @@ func badCRLEntry(c *crl) string {
 // zone offset hour above 24 or minute above 60 (checkOffset), and names the
 // offset rather than the day, the text after the offset or the offset's
 // sign or minute when the timestamp is refused for one of those too
-// (offsetFirst).
-type timestamp struct{ time.Time }
+// (offsetFirst). wire is the text between the quotes as the credential
+// writes it, which the reason of a timestamp refused after it decoded quotes
+// (utcYearReason); it is empty for a member that is absent or null.
+type timestamp struct {
+	time.Time
+	wire string
+}
 
 func (t *timestamp) UnmarshalJSON(b []byte) error {
 	if err := t.Time.UnmarshalJSON(b); err != nil {
 		return offsetFirst(err)
 	}
 	if s := string(b); s != "null" {
-		return checkOffset(s[1 : len(s)-1])
+		t.wire = s[1 : len(s)-1]
+		return checkOffset(t.wire)
 	}
 	return nil
+}
+
+// outsideUTCYears reports whether t is an instant that falls in UTC outside
+// the years 0000 to 9999. A numeric offset carries a value that decodes
+// there: 9999-12-31T23:59:59-01:00 is 10000-01-01T00:59:59 in UTC, and
+// 0000-01-01T00:00:00+01:00 is an instant in the year before 0000. Such an
+// instant has no YYYY-MM-DDTHH:MM:SSZ form, the form the signed bytes carry
+// issuedAt, expiresAt and behavioralProfile.generatedAt in, and
+// UTC().Format(time.RFC3339) writes it with a year of five digits or a
+// negative year. core.md §1.3a.2 rule 7, as of atx-spec commit
+// dff12365be7d3b1de340fe5038b0367cc3a4a3cf, has a verifier reject a
+// credential that carries one in any of the three members instead: an
+// issuedAt or expiresAt does not parse (verify, before any step reads the
+// credential), and a behavioralProfile whose generatedAt is one is not well
+// formed (projectBehavioralProfileV11). The zero time, which an absent or
+// null member decodes to, is in the year 0001.
+func (t timestamp) outsideUTCYears() bool {
+	year := t.UTC().Year()
+	return year < 0 || year > 9999
+}
+
+// utcYearReason is the reason verify rejects a credential with when the
+// member name, issuedAt or expiresAt, is a timestamp outsideUTCYears
+// refuses. It quotes the value as the credential writes it, which is ASCII
+// once it has decoded, and names no decode error, so the Python reference
+// verifier writes the same line.
+func utcYearReason(name string, t timestamp) string {
+	return fmt.Sprintf("%s %q is an instant outside the years 0000 to 9999 in UTC, which has no YYYY-MM-DDTHH:MM:SSZ form in the signed bytes (core.md section 1.3a.2 rule 7)", name, t.wire)
 }
 
 // parseRFC3339 is time.Parse(time.RFC3339, s) with checkOffset and
@@ -630,7 +670,8 @@ func projectDeclaredPurposeV11(raw json.RawMessage) json.RawMessage {
 // decodeBehavioralProfileV11 decodes behavioralProfile into the three members
 // the v1.1 TBS carries. ok is false when behavioralProfile is absent or null,
 // where the TBS carries null, or does not decode (a member outside its type,
-// or a value that is not an object).
+// a generatedAt outside the years 0000 to 9999 in UTC, or a value that is
+// not an object).
 func decodeBehavioralProfileV11(raw json.RawMessage) (bp tbsBehavioralProfileV11, ok bool) {
 	if len(raw) == 0 || string(raw) == "null" {
 		return bp, false
@@ -640,7 +681,7 @@ func decodeBehavioralProfileV11(raw json.RawMessage) (bp tbsBehavioralProfileV11
 		GeneratedAt     timestamp `json:"generatedAt"`
 		ObservationDays int       `json:"observationDays"`
 	}
-	if err := json.Unmarshal(raw, &wire); err != nil {
+	if err := json.Unmarshal(raw, &wire); err != nil || wire.GeneratedAt.outsideUTCYears() {
 		return bp, false
 	}
 	return tbsBehavioralProfileV11{
@@ -668,8 +709,10 @@ var errScanSummaryMember = errors.New("scanSummary holds a member under a name o
 // §1.1 points to gives it those three members and no other
 // (additionalProperties false). Any other present behavioralProfile returns
 // errBehavioralProfileForm: one that is not an object, a member outside the
-// three or missing, a name in another case, and a member that is null or
-// outside its type. The TBS has no value for such a profile. Projected as
+// three or missing, a name in another case, a member that is null or
+// outside its type, and a generatedAt that falls in UTC outside the years
+// 0000 to 9999, which has no YYYY-MM-DDTHH:MM:SSZ form (outsideUTCYears).
+// The TBS has no value for such a profile. Projected as
 // null, the absent form, it verified under a signature made without a
 // profile; a member outside the three, which the projection drops, and a
 // name encoding/json folds onto one of the three rode a signature that does
@@ -707,6 +750,9 @@ func projectBehavioralProfileV11(raw json.RawMessage) (json.RawMessage, error) {
 		}
 	}
 	if checksum == nil || generatedAt == nil || observationDays == nil {
+		return nil, errBehavioralProfileForm
+	}
+	if generatedAt.outsideUTCYears() {
 		return nil, errBehavioralProfileForm
 	}
 	return json.Marshal(&tbsBehavioralProfileV11{
@@ -1302,6 +1348,18 @@ func verify(f fixture) (res result) {
 	}
 	if err := readTrustScore(f.ATX, &a); err != nil {
 		return result{RejectCategory: "PARSE_ERROR", Reason: err.Error()}
+	}
+	// An issuedAt or expiresAt that falls in UTC outside the years 0000 to
+	// 9999 does not parse (outsideUTCYears): the credential is refused here,
+	// issuedAt first, before the validity window is read and before either
+	// signed payload is built from it.
+	for _, member := range []struct {
+		name string
+		at   timestamp
+	}{{"issuedAt", a.IssuedAt}, {"expiresAt", a.ExpiresAt}} {
+		if member.at.outsideUTCYears() {
+			return result{RejectCategory: "PARSE_ERROR", Reason: utcYearReason(member.name, member.at)}
+		}
 	}
 	// The strict parse has passed: a holds the members this verifier read.
 	// Each result returned from here on carries the issuerDid and agentDid

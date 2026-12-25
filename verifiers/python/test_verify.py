@@ -1684,6 +1684,142 @@ class GoGeneratedAtProjection(unittest.TestCase):
         self.assertEqual(text.splitlines()[-1], f"summary: {n} pass, 0 fail ({n} fixtures)")
 
 
+# The two values of opena2a-standards/atx-spec#109, which a numeric offset
+# carries in UTC outside the years 0000 to 9999, and the two instants at the
+# edges of that range, written with the same offsets.
+AFTER_YEAR_9999 = "9999-12-31T23:59:59-01:00"  # 10000-01-01T00:59:59 in UTC
+BEFORE_YEAR_0000 = "0000-01-01T00:00:00+01:00"  # 23:00:00 on the last day of the year before 0000
+LAST_OF_YEAR_9999 = "9999-12-31T22:59:59-01:00"  # 9999-12-31T23:59:59Z
+FIRST_OF_YEAR_0000 = "0000-01-01T01:00:00+01:00"  # 0000-01-01T00:00:00Z
+
+# The reason both reference verifiers reject a credential with when a member
+# is an instant outside the years 0000 to 9999 in UTC (outsideUTCYearsReason
+# in verifiers/go/verifier/verify_test.go holds the same text).
+UTC_YEAR_REASON = (
+    '{} "{}" is an instant outside the years 0000 to 9999 in UTC, which has no '
+    "YYYY-MM-DDTHH:MM:SSZ form in the signed bytes (core.md section 1.3a.2 rule 7)"
+)
+
+
+def _signed_v11(member: str, value) -> tuple[verify.VerifyResult, bytes]:
+    """The verdict on the v1.1 baseline with atx[member] set to value and the
+    credential then signed again over its own JCS(TBS) (_write_signed_v11),
+    and that JCS(TBS)."""
+    fixture = json.loads(BASELINE_V11.read_text())
+    fixture["atx"][member] = value
+    with tempfile.TemporaryDirectory() as tmp:
+        loaded = verify.load_fixture(_write_signed_v11(Path(tmp), "signed.json", fixture))
+    return verify.verify_fixture(loaded), verify.canonical_payload_v11(verify._decode_credential(loaded["atx"]))
+
+
+class TimestampOutsideUTCYears(unittest.TestCase):
+    """core.md section 1.3a.2 rule 7 as atx-spec commit
+    dff12365be7d3b1de340fe5038b0367cc3a4a3cf states it: an issuedAt or
+    expiresAt whose instant falls in UTC outside the years 0000 to 9999 does
+    not parse, and the credential is rejected before the validity window is
+    read and before a signed payload is built; a behavioralProfile whose
+    generatedAt is such a value is not well formed, and the credential is a
+    signature failure. A credential here that is signed is the v1.1 baseline
+    with one member rewritten and then signed again over JCS(TBS) as
+    canonical_payload_v11 projects it, so its signatures cover the bytes that
+    carry the rewritten member: a verifier that writes the year of five
+    digits, or the negative year, into those bytes finds both signatures
+    valid and accepts the credential (an expiresAt before the year 0000 it
+    reports as expired). TestTimestampOutsideUTCYearsDoesNotParse and the two
+    tests after it in verifiers/go/verifier/verify_test.go hold the Go
+    reference verifier to the same verdicts and the same reasons."""
+
+    def test_signed_issued_at_or_expires_at_outside_the_range_does_not_parse(self):
+        for member in ("issuedAt", "expiresAt"):
+            for wire in (AFTER_YEAR_9999, BEFORE_YEAR_0000):
+                with self.subTest(member=member, value=wire):
+                    got, _ = _signed_v11(member, wire)
+                    self.assertEqual(_outcome(got), "PARSE_ERROR", got.reason)
+                    self.assertEqual(got.reason, UTC_YEAR_REASON.format(member, wire))
+
+    def test_member_under_a_folded_name_is_named_as_the_specification_names_it(self):
+        got = _at_verdict(BASELINE_V11, ("expiresAt",), json.dumps(AFTER_YEAR_9999), rename="EXPIRESAT")
+        self.assertEqual(_outcome(got), "PARSE_ERROR", got.reason)
+        self.assertEqual(got.reason, UTC_YEAR_REASON.format("expiresAt", AFTER_YEAR_9999))
+
+    def test_issued_at_is_named_when_both_are_outside_the_range(self):
+        # Whichever the credential writes first.
+        fixture = json.loads(BASELINE_V11.read_text())
+        fixture["atx"] = {"atcVersion": "1.1", "expiresAt": BEFORE_YEAR_0000, "issuedAt": AFTER_YEAR_9999}
+        got = verify.verify_fixture(fixture)
+        self.assertEqual(_outcome(got), "PARSE_ERROR", got.reason)
+        self.assertEqual(got.reason, UTC_YEAR_REASON.format("issuedAt", AFTER_YEAR_9999))
+
+    def test_version_1_0_credential_is_rejected_the_same_way(self):
+        # A 1.0 credential signs both members in the pipe form. The
+        # baseline's signature does not cover the rewritten member, so before
+        # the range was read this was SIGNATURE_INVALID.
+        for member in ("issuedAt", "expiresAt"):
+            for wire in (AFTER_YEAR_9999, BEFORE_YEAR_0000):
+                with self.subTest(member=member, value=wire):
+                    got = _member_verdict(BASELINE_V10, member, json.dumps(wire))
+                    self.assertEqual(_outcome(got), "PARSE_ERROR", got.reason)
+                    self.assertEqual(got.reason, UTC_YEAR_REASON.format(member, wire))
+
+    def test_signed_issued_at_or_expires_at_at_an_edge_of_the_range_parses(self):
+        # The control: the last second of the year 9999 and the first of the
+        # year 0000 in UTC, each written with the offset of the value an hour
+        # outside the range. The range is read on the instant in UTC, not on
+        # the year the credential writes.
+        for member, wire, utc, outcome in (
+            ("issuedAt", LAST_OF_YEAR_9999, "9999-12-31T23:59:59Z", "ACCEPT"),
+            ("issuedAt", FIRST_OF_YEAR_0000, "0000-01-01T00:00:00Z", "ACCEPT"),
+            ("expiresAt", LAST_OF_YEAR_9999, "9999-12-31T23:59:59Z", "ACCEPT"),
+            # The baseline's clock is past the year 0000.
+            ("expiresAt", FIRST_OF_YEAR_0000, "0000-01-01T00:00:00Z", "EXPIRED"),
+        ):
+            with self.subTest(member=member, value=wire):
+                got, payload = _signed_v11(member, wire)
+                self.assertEqual(json.loads(payload)[member], utc)
+                self.assertEqual(_outcome(got), outcome, got.reason)
+                if outcome == "EXPIRED":
+                    self.assertTrue(got.reason.startswith("expired at " + utc), got.reason)
+
+    def test_range_is_read_on_the_instant_in_utc(self):
+        for wire, outside in (
+            (AFTER_YEAR_9999, True),
+            (BEFORE_YEAR_0000, True),
+            ("9999-12-31T23:59:59-24:00", True),
+            ("0000-01-01T00:00:00+00:01", True),
+            (LAST_OF_YEAR_9999, False),
+            (FIRST_OF_YEAR_0000, False),
+            ("9999-12-31T23:59:59.999999999Z", False),
+            ("0000-01-01T00:00:00Z", False),
+            ("9999-12-31T23:59:59+24:00", False),
+            ("0000-01-01T00:00:00-24:00", False),
+        ):
+            with self.subTest(value=wire):
+                self.assertIs(verify._outside_utc_years(verify._parse_rfc3339(wire)), outside)
+        # An absent or null member decodes to Go's zero time, in the year 0001.
+        self.assertIs(verify._outside_utc_years(verify._GO_ZERO_TIME), False)
+
+    def test_generated_at_outside_the_range_is_not_well_formed(self):
+        for wire in (AFTER_YEAR_9999, BEFORE_YEAR_0000):
+            with self.subTest(value=wire):
+                with self.assertRaises(verify._DecodeError):
+                    verify._project_behavioral_profile({**SIGNED_PROFILE, "generatedAt": wire})
+                with tempfile.TemporaryDirectory() as tmp:
+                    path = _write_generated_at(Path(tmp), "g.json", json.dumps(wire), "SIGNATURE_INVALID")
+                    got = verify.verify_fixture(verify.load_fixture(path))
+                self.assertEqual(_outcome(got), "SIGNATURE_INVALID", got.reason)
+                self.assertEqual(got.reason, GoBehavioralProfileForm.REASON)
+
+    def test_signed_generated_at_at_an_edge_of_the_range_is_projected(self):
+        for wire, utc in (
+            (LAST_OF_YEAR_9999, "9999-12-31T23:59:59Z"),
+            (FIRST_OF_YEAR_0000, "0000-01-01T00:00:00Z"),
+        ):
+            with self.subTest(value=wire):
+                got, payload = _signed_v11("behavioralProfile", {**SIGNED_PROFILE, "generatedAt": wire})
+                self.assertEqual(json.loads(payload)["behavioralProfile"], {**SIGNED_PROFILE, "generatedAt": utc})
+                self.assertEqual(_outcome(got), "ACCEPT", got.reason)
+
+
 class GoMemberNameFolding(unittest.TestCase):
     def test_folded_name_reaches_the_go_verdict(self):
         for baseline in (BASELINE_V10, BASELINE_V11):

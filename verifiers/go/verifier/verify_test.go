@@ -3934,3 +3934,189 @@ func TestRevocationEntryNamesTheAgentByDID(t *testing.T) {
 		}
 	}
 }
+
+// The two values of opena2a-standards/atx-spec#109, which a numeric offset
+// carries in UTC outside the years 0000 to 9999, and the two instants at the
+// edges of that range, written with the same offsets.
+const (
+	afterYear9999  = "9999-12-31T23:59:59-01:00" // 10000-01-01T00:59:59 in UTC
+	beforeYear0000 = "0000-01-01T00:00:00+01:00" // 23:00:00 on the last day of the year before 0000
+	lastOfYear9999 = "9999-12-31T22:59:59-01:00" // 9999-12-31T23:59:59Z
+	firstOfYear0   = "0000-01-01T01:00:00+01:00" // 0000-01-01T00:00:00Z
+)
+
+// outsideUTCYearsReason is the reason both reference verifiers reject a
+// credential with when member is written as wire, an instant outside the
+// years 0000 to 9999 in UTC (UTC_YEAR_REASON in
+// verifiers/python/test_verify.py holds the same text).
+func outsideUTCYearsReason(member, wire string) string {
+	return member + ` "` + wire + `" is an instant outside the years 0000 to 9999 in UTC, which has no YYYY-MM-DDTHH:MM:SSZ form in the signed bytes (core.md section 1.3a.2 rule 7)`
+}
+
+// TestTimestampOutsideUTCYearsDoesNotParse pins core.md section 1.3a.2 rule
+// 7 as atx-spec commit dff12365be7d3b1de340fe5038b0367cc3a4a3cf states it: an
+// issuedAt or expiresAt whose instant falls in UTC outside the years 0000 to
+// 9999 does not parse, and the credential is rejected before the validity
+// window is read and before a signed payload is built. Each credential here
+// is the v1.1 baseline with one member rewritten and then signed again over
+// JCS(TBS) as canonicalPayloadV11 projects it, so its signatures cover the
+// bytes that carry the rewritten member: a verifier that writes the year of
+// five digits, or the negative year, into those bytes finds both signatures
+// valid and accepts the credential (an expiresAt before the year 0000 it
+// reports as expired).
+func TestTimestampOutsideUTCYearsDoesNotParse(t *testing.T) {
+	for _, tc := range []struct {
+		member, wire string
+	}{
+		{"issuedAt", afterYear9999},
+		{"issuedAt", beforeYear0000},
+		{"expiresAt", afterYear9999},
+		{"expiresAt", beforeYear0000},
+	} {
+		f := signedByPrimary(t, withMembers(t, v11Baseline(t), map[string]string{tc.member: `"` + tc.wire + `"`}))
+		got := verify(f)
+		if got.Accepted || got.RejectCategory != "PARSE_ERROR" || got.Reason != outsideUTCYearsReason(tc.member, tc.wire) {
+			t.Errorf("%s %s, signed: %s, want PARSE_ERROR with the reason %q", tc.member, tc.wire, got, outsideUTCYearsReason(tc.member, tc.wire))
+		}
+	}
+
+	// The member is matched under encoding/json's name folding, and the
+	// reason names it as the specification does.
+	folded := withMembers(t, v11Baseline(t), map[string]string{"expiresAt": "", "EXPIRESAT": `"` + afterYear9999 + `"`})
+	if got := verify(folded); got.RejectCategory != "PARSE_ERROR" || got.Reason != outsideUTCYearsReason("expiresAt", afterYear9999) {
+		t.Errorf("EXPIRESAT %s: %s, want PARSE_ERROR naming expiresAt", afterYear9999, got)
+	}
+
+	// With both members outside the range the reason names issuedAt,
+	// whichever the credential writes first.
+	both := v11Baseline(t)
+	both.ATX = json.RawMessage(`{"atcVersion":"1.1","expiresAt":"` + beforeYear0000 + `","issuedAt":"` + afterYear9999 + `"}`)
+	if got := verify(both); got.RejectCategory != "PARSE_ERROR" || got.Reason != outsideUTCYearsReason("issuedAt", afterYear9999) {
+		t.Errorf("expiresAt then issuedAt, both outside the range: %s, want PARSE_ERROR naming issuedAt", got)
+	}
+
+	// A 1.0 credential signs both members in the pipe form, and is rejected
+	// the same way. The baseline's signature does not cover the rewritten
+	// member, so before the range was read this was SIGNATURE_INVALID.
+	v10, err := loadFixture(repoRoot + "/fixtures/baseline-valid.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, member := range []string{"issuedAt", "expiresAt"} {
+		for _, wire := range []string{afterYear9999, beforeYear0000} {
+			got := verify(withMembers(t, v10, map[string]string{member: `"` + wire + `"`}))
+			if got.RejectCategory != "PARSE_ERROR" || got.Reason != outsideUTCYearsReason(member, wire) {
+				t.Errorf("atcVersion 1.0, %s %s: %s, want PARSE_ERROR with the reason %q", member, wire, got, outsideUTCYearsReason(member, wire))
+			}
+		}
+	}
+}
+
+// TestTimestampAtTheEdgesOfUTCYearsParses is the control of
+// TestTimestampOutsideUTCYearsDoesNotParse: the last second of the year 9999
+// and the first of the year 0000 in UTC, each written with the offset of the
+// value an hour outside the range, parse, are written into the signed bytes
+// in the YYYY-MM-DDTHH:MM:SSZ form, and are verified under signatures over
+// those bytes. The range is read on the instant in UTC, not on the year the
+// credential writes: both wire values here and both refused ones write the
+// year 9999 or 0000.
+func TestTimestampAtTheEdgesOfUTCYearsParses(t *testing.T) {
+	for _, tc := range []struct {
+		member, wire, utc string
+		expired           bool
+	}{
+		{"issuedAt", lastOfYear9999, "9999-12-31T23:59:59Z", false},
+		{"issuedAt", firstOfYear0, "0000-01-01T00:00:00Z", false},
+		{"expiresAt", lastOfYear9999, "9999-12-31T23:59:59Z", false},
+		// The baseline's clock is past the year 0000.
+		{"expiresAt", firstOfYear0, "0000-01-01T00:00:00Z", true},
+	} {
+		f := signedByPrimary(t, withMembers(t, v11Baseline(t), map[string]string{tc.member: `"` + tc.wire + `"`}))
+		var a atx
+		if err := json.Unmarshal(f.ATX, &a); err != nil {
+			t.Fatal(err)
+		}
+		payload, err := canonicalPayloadV11(&a)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if member := `"` + tc.member + `":"` + tc.utc + `"`; !strings.Contains(string(payload), member) {
+			t.Errorf("%s %s: the signed bytes do not hold %s", tc.member, tc.wire, member)
+		}
+		got := verify(f)
+		switch {
+		case tc.expired:
+			if want := "expired at " + tc.utc; got.RejectCategory != "EXPIRED" || !strings.HasPrefix(got.Reason, want) {
+				t.Errorf("%s %s, signed: %s, want EXPIRED with a reason starting %q", tc.member, tc.wire, got, want)
+			}
+		case !got.Accepted:
+			t.Errorf("%s %s, signed: %s, want ACCEPT", tc.member, tc.wire, got)
+		}
+	}
+	for _, tc := range []struct {
+		wire    string
+		outside bool
+	}{
+		{afterYear9999, true},
+		{beforeYear0000, true},
+		{"9999-12-31T23:59:59-24:00", true},
+		{"0000-01-01T00:00:00+00:01", true},
+		{lastOfYear9999, false},
+		{firstOfYear0, false},
+		{"9999-12-31T23:59:59.999999999Z", false},
+		{"0000-01-01T00:00:00Z", false},
+		{"9999-12-31T23:59:59+24:00", false},
+		{"0000-01-01T00:00:00-24:00", false},
+	} {
+		var ts timestamp
+		if err := json.Unmarshal([]byte(`"`+tc.wire+`"`), &ts); err != nil {
+			t.Errorf("%s: %v, want it decoded", tc.wire, err)
+			continue
+		}
+		if got := ts.outsideUTCYears(); got != tc.outside {
+			t.Errorf("%s: outsideUTCYears is %v, want %v", tc.wire, got, tc.outside)
+		}
+	}
+	// An absent or null member decodes to the zero time, in the year 0001.
+	if (timestamp{}).outsideUTCYears() {
+		t.Error("the zero time: outsideUTCYears is true, want false")
+	}
+}
+
+// TestGeneratedAtOutsideUTCYearsIsNotWellFormed pins the same rule for
+// behavioralProfile.generatedAt: a profile whose generatedAt falls in UTC
+// outside the years 0000 to 9999 has no value in the v1.1 TBS, and the
+// credential is rejected as SIGNATURE_INVALID with the reason of any other
+// profile that is not well formed, before a signature is read. At the edges
+// of the range the profile is projected, generatedAt in the
+// YYYY-MM-DDTHH:MM:SSZ form, and verified under signatures over it.
+func TestGeneratedAtOutsideUTCYearsIsNotWellFormed(t *testing.T) {
+	const reason = "no signature covers behavioralProfile, which is not an object of exactly checksum (a string), generatedAt (a timestamp) and observationDays (an integer)"
+	for _, wire := range []string{afterYear9999, beforeYear0000} {
+		profile := profileWithGeneratedAt(`"` + wire + `"`)
+		if p, err := projectBehavioralProfileV11(profile); !errors.Is(err, errBehavioralProfileForm) {
+			t.Errorf("generatedAt %s projected as %s (%v), want errBehavioralProfileForm", wire, p, err)
+		}
+		if bp, ok := decodeBehavioralProfileV11(profile); ok {
+			t.Errorf("generatedAt %s decoded as %+v, want the profile refused", wire, bp)
+		}
+		got := verify(withMembers(t, v11Baseline(t), map[string]string{"behavioralProfile": string(profile)}))
+		if got.RejectCategory != "SIGNATURE_INVALID" || got.Reason != reason {
+			t.Errorf("generatedAt %s: %s, want SIGNATURE_INVALID with the reason %q", wire, got, reason)
+		}
+	}
+	for _, tc := range []struct{ wire, utc string }{
+		{lastOfYear9999, "9999-12-31T23:59:59Z"},
+		{firstOfYear0, "0000-01-01T00:00:00Z"},
+	} {
+		profile := profileWithGeneratedAt(`"` + tc.wire + `"`)
+		want := string(profileWithGeneratedAt(`"` + tc.utc + `"`))
+		if p, err := projectBehavioralProfileV11(profile); err != nil || string(p) != want {
+			t.Errorf("generatedAt %s projected as %s (%v), want %s", tc.wire, p, err, want)
+		}
+		f := signedByPrimary(t, withMembers(t, v11Baseline(t), map[string]string{"behavioralProfile": string(profile)}))
+		if got := verify(f); !got.Accepted {
+			t.Errorf("generatedAt %s, signed: %s, want ACCEPT", tc.wire, got)
+		}
+	}
+}
