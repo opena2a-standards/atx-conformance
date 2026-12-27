@@ -12,6 +12,13 @@ report PASS or FAIL per vector. Fixture bytes are pinned in
 License: Apache 2.0. All keypairs, seeds, and credential identifiers in this
 repository are TEST-ONLY.
 
+![atx-verify prints its version line and the summary line of its run over the fixtures](docs/demo/atx-verify-run.svg)
+
+The picture shows `atx-verify`, built from a clone of this repository at its
+newest Go version tag, printing its version line, which names that release,
+and the summary line of its run over `fixtures/`;
+[its record](docs/demo/atx-verify-run.json) names the release and the commit.
+
 The command below needs Go 1.22 or later; on macOS 26, Go 1.23 or later
 ([go.dev/dl](https://go.dev/dl/)). The Python verifier needs Python 3.11 or later
 ([python.org/downloads](https://www.python.org/downloads/)).

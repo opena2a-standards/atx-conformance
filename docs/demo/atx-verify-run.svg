@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 328" width="720" height="328" role="img" aria-label="atx-verify at v0.1.0: summary: 59 pass, 0 fail (59 fixtures)">
+<title>atx-verify at v0.1.0: summary: 59 pass, 0 fail (59 fixtures)</title>
+<rect width="720" height="328" rx="12" fill="#0d1117"/>
+<g font-family="Menlo,Consolas,DejaVu Sans Mono,Liberation Mono,ui-monospace,monospace" font-size="24" fill="#e6edf3" xml:space="preserve">
+<text class="prompt" x="28" y="52" fill="#7ee787">$</text>
+<text class="command" x="56.8" y="52">go build -o atx-verify ./cmd/atx-verify</text>
+<text class="prompt" x="28" y="86" fill="#7ee787">$</text>
+<text class="command" x="56.8" y="86">./atx-verify --version</text>
+<text class="output" x="28" y="120">atx-verify:</text>
+<text class="more" x="28" y="154">github.com/opena2a-standards/atx-conformance</text>
+<text class="more" x="28" y="188">v0.1.0, built with go1.27.4</text>
+<text class="prompt" x="28" y="222" fill="#7ee787">$</text>
+<text class="command" x="56.8" y="222">./atx-verify fixtures/</text>
+<text class="note" x="28" y="256" fill="#9da7b3">[212 lines above the last are not shown]</text>
+<text class="output" x="28" y="290">summary: 59 pass, 0 fail (59 fixtures)</text>
+</g>
+</svg>

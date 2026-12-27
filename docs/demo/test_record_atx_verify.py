@@ -50,12 +50,23 @@ capabilities, printing a line in the form Python prints, and then exits 1 as the
 answers info, build, image inspect, context inspect, run, create, start, cp and rm, and exits 125
 on a call or an option it does not model.
 
-Needs bash and git; no docker, network or image is used.
+Picture: draw_atx_verify.py draws atx-verify-run.svg, the picture README.md shows, from
+atx-verify-run.txt, the capture of a real run at a version tag, and writes the record
+atx-verify-run.json. These cases hold the committed picture to being the capture drawn again, each
+output line it shows to being a whole line of the capture, the record's version to the newest
+version tag the repository carries, and the capture to what a run in a clone of that tag prints.
+Each case plants its fault first: a picture with one changed character, a picture with a line the
+run did not print, a repository with a newer version tag, a capture with a line typed into it.
+Where the tags cannot be read, or no go command is found, the case writes a line with NOT HELD
+in it to standard error and passes; it does not skip, as the workflow fails a skipped test.
+
+Needs bash and git, and go for the run at the tag; no docker, network or image is used.
 
     python3 docs/demo/test_record_atx_verify.py
 """
 
 import hashlib
+import importlib.util
 import json
 import os
 import pathlib
@@ -858,6 +869,156 @@ class RenderOutput(unittest.TestCase):
         self.assert_no_container_left()
         self.assertEqual(sorted(os.listdir(self.tmp)), [pathlib.Path(named.group(1)).name],
                          "the script left these temporary files")
+
+
+def drawing():
+    """draw_atx_verify.py as a module. Loaded by the case that needs it and not when this file is
+    imported, so a copy of this file beside no drawing script still runs its other cases."""
+    spec = importlib.util.spec_from_file_location("draw_atx_verify", HERE / "draw_atx_verify.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def not_held(why):
+    """Say on standard error that a case was not held, in words a reader of the run's log finds."""
+    print(f"\n{why}", file=sys.stderr)
+
+
+class Picture(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.draw = drawing()
+        cls.root = HERE.parents[1]
+        cls.capture = (cls.root / cls.draw.CAPTURE).read_text(encoding="utf-8")
+        cls.picture = (cls.root / cls.draw.PICTURE).read_bytes()
+        cls.record = json.loads((cls.root / cls.draw.RECORD).read_text(encoding="utf-8"))
+
+    def tagged(self, *tags, shallow=False):
+        """A new repository of one commit that carries tags; with shallow, a depth-1 clone of it."""
+        top = pathlib.Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, top)
+        env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_SYSTEM=os.devnull)
+
+        def git(cwd, *args):
+            subprocess.run(["git", "-c", "user.name=test", "-c", "user.email=test@example.com", *args], cwd=cwd,
+                           env=env, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+        repo = top / "repo"
+        repo.mkdir()
+        git(repo, "init", "--quiet")
+        for message in ("first", "second"):
+            git(repo, "commit", "--quiet", "--allow-empty", "-m", message)
+        for tag in tags:
+            git(repo, "tag", tag)
+        if not shallow:
+            return repo
+        git(top, "clone", "--quiet", "--depth", "1", repo.as_uri(), str(top / "shallow"))
+        return top / "shallow"
+
+    def test_drawing_the_capture_again_gives_the_committed_picture(self):
+        draw = self.draw
+        # Planted fault: one character of the committed picture changed, in its title alone.
+        altered = self.picture.replace(b"</title>", b".</title>", 1)
+        self.assertNotEqual(altered, self.picture)
+        self.assertIn(f"{draw.PICTURE} is not the bytes {draw.SCRIPT} draws from {draw.CAPTURE}",
+                      draw.problems(picture=altered))
+        # Planted fault: a picture with smaller text, and one that names a file to fetch.
+        small = self.picture.replace(b'font-size="24"', b'font-size="23"', 1)
+        self.assertTrue(any("under 12" in found for found in draw.problems(picture=small)))
+        fetching = self.picture.replace(b"<g ", b'<image href="https://example.com/a.png"/><g ', 1)
+        self.assertTrue(any("something fetched" in found for found in draw.problems(picture=fetching)))
+        # The committed files: drawn twice, the capture gives the committed bytes both times.
+        self.assertEqual(draw.draw(self.capture), self.picture)
+        self.assertEqual(draw.draw(self.capture), self.picture)
+        self.assertEqual(draw.problems(), [])
+        self.assertGreaterEqual(draw.text_size_at_360(self.picture), 12)
+        self.assertNotIn(str(pathlib.Path.home()).encode(), self.picture)
+
+    def test_an_output_line_the_run_did_not_print_is_found(self):
+        draw = self.draw
+        line, _, go = draw.version_of(self.capture)
+        summary = draw.summary_of(self.capture)
+        # Planted faults, each typed into a row of the committed picture: a summary line with another
+        # count, a version line with another Go release (a line the picture shows over three rows,
+        # the release in the last), and half of the summary line.
+        for row, typed_row, typed in (
+                (summary, "summary: 60 pass, 0 fail (60 fixtures)", "summary: 60 pass, 0 fail (60 fixtures)"),
+                (go, "go9.99.9", line.replace(go, "go9.99.9")),
+                (summary, summary[:len("summary: 59 pass")], summary[:len("summary: 59 pass")])):
+            with self.subTest(typed=typed):
+                planted = self.picture.replace(f"{row}</text>".encode(), f"{typed_row}</text>".encode(), 1)
+                self.assertNotEqual(planted, self.picture)
+                self.assertNotIn(typed, self.capture.splitlines())
+                self.assertIn(f"{draw.PICTURE} shows the output line {typed!r}, which is no whole line of "
+                              f"{draw.CAPTURE}", draw.problems(picture=planted))
+        # The committed picture: each output line it shows is a whole line of the capture, a line
+        # shown over several rows read back as the one line it was broken from.
+        commands, outputs, notes = draw.shown(self.picture)
+        self.assertEqual(commands, list(draw.COMMANDS))
+        self.assertEqual(outputs, [draw.version_of(self.capture)[0], draw.summary_of(self.capture)])
+        self.assertEqual(len(notes), 1)
+        for line in outputs:
+            self.assertIn(line, self.capture.splitlines())
+        self.assertEqual(draw.problems(), [])
+
+    def test_the_record_names_the_newest_version_tag(self):
+        draw = self.draw
+        named = self.record["version"]
+        # Planted fault: a repository that carries a newer version tag than the record names; the
+        # tag of the release after the ninth is newer than the ninth's, which sorts after it as text.
+        failure, why = draw.stale(self.tagged(named, "v0.9.0", "v0.10.0", "kit-2026-11-14"), self.record)
+        self.assertIsNone(why)
+        self.assertIn("the newest version tag the repository carries is v0.10.0", failure)
+        # Planted fault: the tag the record names on another commit than the record names.
+        failure, why = draw.stale(self.tagged(named), self.record)
+        self.assertIsNone(why)
+        self.assertIn(f"the tag {named} names", failure)
+        # Tags that cannot be read: the case says the record was not held, and does not fail.
+        for root in (self.tagged(named, "v0.9.0", shallow=True), pathlib.Path(tempfile.gettempdir())):
+            failure, why = draw.stale(root, self.record)
+            self.assertIsNone(failure)
+            self.assertIn("NOT HELD to the newest version tag", why)
+        # This repository.
+        failure, why = draw.stale(self.root, self.record)
+        if why is not None:
+            not_held(f"docs/demo: {why}")
+        self.assertIsNone(failure)
+        self.assertIs(self.record["prerelease"], False)
+
+    def test_a_run_at_the_tag_prints_the_capture(self):
+        draw = self.draw
+        version, commit = self.record["version"], self.record["commit"]
+
+        def differences(capture, ran):
+            """What a run at the tag printed that the capture does not hold, less the Go release
+            that built it: an older Go release names the tag's commit where a newer names the tag."""
+            (_, _), (_, _), (_, report) = draw.read_capture(capture)
+            (_, _), (_, _), (_, ran_report) = draw.read_capture(ran)
+            found = [] if report == ran_report else [f"`{draw.COMMANDS[2]}` printed other lines than the capture"]
+            line, named, go = draw.version_of(capture)
+            ran_line, ran_named, ran_go = draw.version_of(ran)
+            if ran_go == go and ran_line != line:
+                found.append(f"the run printed {ran_line!r}, the capture holds {line!r}")
+            if ran_named != version and not (ran_named == "(devel)" and f", commit {commit}," in ran_line):
+                found.append(f"the run printed {ran_line!r}, which names neither {version} nor {commit}")
+            return found
+
+        if draw.git(self.root, "rev-parse", "--verify", "--quiet", f"refs/tags/{version}^{{commit}}") is None:
+            return not_held(f"docs/demo: the capture was NOT HELD to a run at {version}: git reads no tag "
+                            f"{version} here")
+        if shutil.which("go") is None:
+            return not_held(f"docs/demo: the capture was NOT HELD to a run at {version}: no go command is found")
+        ran, facts = draw.run_at(self.root, version, offline=False)
+        self.assertEqual(facts["commit"], commit)
+        # Planted fault: a capture with one line typed into the report, and one with another version.
+        typed = self.capture.replace("summary: ", "PASS  fixtures/typed-by-hand.json\nsummary: ", 1)
+        self.assertEqual(differences(typed, ran), [f"`{draw.COMMANDS[2]}` printed other lines than the capture"])
+        other = ran.replace(f" {version},", " v9.9.9,").replace(commit, "0" * 40)
+        self.assertTrue(any("names neither" in found for found in differences(self.capture, other)))
+        # The committed capture.
+        self.assertEqual(differences(self.capture, ran), [])
 
 
 if __name__ == "__main__":

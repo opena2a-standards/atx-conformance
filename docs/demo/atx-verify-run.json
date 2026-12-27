@@ -1,0 +1,60 @@
+{
+  "schema": "demo-sidecar/2",
+  "surfaceClass": "terminal",
+  "tool": "atx-verify",
+  "version": "v0.1.0",
+  "commit": "da800d0ef7285079cb21e2ba44a1576b8485af84",
+  "prerelease": false,
+  "script": "docs/demo/draw_atx_verify.py",
+  "recorder": {
+    "name": "docs/demo/draw_atx_verify.py",
+    "container": null
+  },
+  "commands": [
+    "go build -o atx-verify ./cmd/atx-verify",
+    "./atx-verify --version",
+    "./atx-verify fixtures/"
+  ],
+  "fixture": "fixtures/*.json of a clone of this repository at the tag v0.1.0, read by `./atx-verify fixtures/` there",
+  "fixtureSha": "feaee573b0fcd6f0bb094f61856912eb873c57887d4efc62952843e1a5881e26",
+  "fixtureShaOf": "MANIFEST.sha256 at the tag v0.1.0",
+  "fixtureUncommittedChanges": 0,
+  "ranAtUtc": "2026-12-27T13:10:34Z",
+  "outputs": {
+    "svg": {
+      "path": "docs/demo/atx-verify-run.svg",
+      "bytes": 1246,
+      "sha256": "9409ed31f7b383eec399aa93d6e657e2685720b2ddd97b0c24b152b7d74bc03f",
+      "width": 720,
+      "height": 328,
+      "textSize": 24,
+      "animated": false
+    },
+    "capture": {
+      "path": "docs/demo/atx-verify-run.txt",
+      "bytes": 15260,
+      "sha256": "29dfbb8b96db0d055f07dd2fdfebbf72b628381868968b1df5a107d341d0270a",
+      "lines": 217
+    }
+  },
+  "capture": "docs/demo/atx-verify-run.txt",
+  "exitCodes": [
+    0,
+    0,
+    0
+  ],
+  "meteredCostUsd": 0,
+  "summary": "summary: 59 pass, 0 fail (59 fixtures)",
+  "module": {
+    "path": "github.com/opena2a-standards/atx-conformance",
+    "version": "v0.1.0",
+    "versionLine": "atx-verify: github.com/opena2a-standards/atx-conformance v0.1.0, built with go1.27.4"
+  },
+  "environment": {
+    "os": "Darwin arm64",
+    "go": "go version go1.27.4 darwin/arm64",
+    "goRelease": "go1.27.4",
+    "goproxy": "off",
+    "gotoolchain": "local"
+  }
+}
