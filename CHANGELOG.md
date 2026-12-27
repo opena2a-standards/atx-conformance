@@ -26,8 +26,12 @@ and stability" says they should not.
   gave the repository's tags of their day in the present tense give them in
   the past. The comment on `versionLine` in
   `verifiers/go/verifier/verify.go` says the same, where it said what
-  `@latest` and `@<commit>` resolve to until the tag. No fixture or script
-  changes, and nothing in a verifier but that comment.
+  `@latest` and `@<commit>` resolve to until the tag.
+  `docs/captures/go-verifier.txt` is unchanged byte for byte; its sidecar,
+  `docs/captures/go-verifier.json`, records the new tree id of
+  `verifiers/go/verifier`, so `scripts/capture_go_verifier.py --check`
+  passes. No fixture or script changes, and nothing in a verifier but that
+  comment.
 
 ## v0.1.0
 
