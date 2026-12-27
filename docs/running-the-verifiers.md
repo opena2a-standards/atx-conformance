@@ -141,12 +141,12 @@ and `--` alone included, which it holds to this difference
 
 ## Which version `go run` fetches
 
-This repository has no Go version tag, so `@latest` resolves to a
-pseudo-version of a commit on `main`, the one the Go module proxy reports
-as latest. A Go version tag is a tag named for a semantic version, such as
-`v0.1.0`. A pseudo-version is the version Go gives a commit that carries no
-Go version tag, built from the commit's time in UTC and the first 12
-characters of its hash: at `20799e3`, `v0.0.0-20261018142916-20799e3db50c`.
+This repository carries `v0.1.0`, its first Go version tag, on commit
+`da800d0`, and `@latest` resolves to it, the version the Go module proxy
+reports as latest. A Go version tag is a tag named for a semantic version,
+such as `v0.1.0`. A pseudo-version is the version Go gives a commit that
+carries no Go version tag, built from the commit's time in UTC and the first
+12 characters of its hash: at `20799e3`, `v0.0.0-20261018142916-20799e3db50c`.
 
 `@<commit>` in place of `@latest` runs the verifier and fixtures of that
 commit: `cmd/atx-verify@<commit>` for a commit that has `cmd/atx-verify`,
@@ -170,9 +170,9 @@ version is `(devel)`, the commit the binary records after it, or
 
 - Run through the module proxy, as
   `go run github.com/opena2a-standards/atx-conformance/cmd/atx-verify@<version> --version`,
-  it names the version `go run` resolved, a pseudo-version naming the commit
-  while the repository has no Go version tag: at `20799e3`,
-  `v0.0.0-20261018142916-20799e3db50c`.
+  it names the version `go run` resolved: `v0.1.0` for `@latest`, and a
+  pseudo-version naming the commit for a commit that carries no Go version
+  tag: at `20799e3`, `v0.0.0-20261018142916-20799e3db50c`.
 - Run with `go run` from a checkout without `-buildvcs=true`, the form of
   the commands the README and this page give for running the Go verifier on
   fixtures from a checkout, it names `(devel), no commit recorded` under

@@ -1,15 +1,30 @@
 # Changelog
 
-This repository carries no Go version tag yet. The two sections headed
-`v0.1.0` list the changes its first Go version tag, `v0.1.0`, is to carry:
+This repository carries `v0.1.0`, its first Go version tag, on commit
+`da800d0`. The two sections headed `v0.1.0` list the changes it carries:
 the first those that landed from commit `88615df` (#316) on, the second
-those before it. The section below them, named for commit `e2f9dc4`, lists
-the fixtures that commit changed. Until that tag exists, a consumer pins
-this repository at a commit, and `go run` resolves `@latest` or `@<commit>`
-to a pseudo-version naming the commit. Changes to an existing fixture's
+those before it. The section above them, headed Unreleased, lists changes
+that landed after the tag and are not part of it. The section below them,
+named for commit `e2f9dc4`, lists the fixtures that commit changed. A
+consumer pins this repository at the tag or at a commit. `go run` resolves
+`@latest` to `v0.1.0`, and `@<commit>` to a pseudo-version naming the
+commit when the commit carries no Go version tag; until the tag, `@latest`
+resolved to a pseudo-version too. Changes to an existing fixture's
 credential, signatures, verifier state or expected outcome are listed here
 whenever one lands; [`docs/versioning.md`](docs/versioning.md) "Versioning
 and stability" says they should not.
+
+## Unreleased
+
+### Changed
+
+- This file's opening paragraph, `docs/running-the-verifiers.md` and
+  `docs/versioning.md` say the repository carries `v0.1.0`, its first Go
+  version tag, on commit `da800d0`, where they said it has no Go version
+  tag. `@latest` resolves to `v0.1.0`; a commit with no Go version tag
+  still resolves to a pseudo-version. Three entries under `v0.1.0` that
+  gave the repository's tags of their day in the present tense give them in
+  the past. No fixture, verifier or script changes.
 
 ## v0.1.0
 
@@ -523,8 +538,8 @@ and stability" says they should not.
   bumps it names apply from the repository's first Go version tag,
   `v0.1.0` (#153). It said the format is stable across patch revisions of
   this repository, and that adding a field is a minor and renaming or
-  removing one a major version bump, while this file says the repository
-  carries no Go version tag and a consumer pins it at a commit. Until that
+  removing one a major version bump, while this file said the repository
+  carried no Go version tag and a consumer pins it at a commit. Until that
   tag, a field added keeps the format `fixture-v1`, and a field renamed or
   removed ships it as `fixture-v2` under its own schema file and
   `$schema` URI. The fixtures' `$schema` already names an address that
@@ -926,7 +941,7 @@ and stability" says they should not.
   resolves to a pseudo-version while the commit carries no Go version tag
   (#386). The first said "a pseudo-version naming the commit when it has no
   tag", the second "a clean clone of an untagged commit". This repository
-  carries one tag, `kit-2026-11-14`, on commit `a38e000`, and it is not a Go
+  carried one tag, `kit-2026-11-14`, on commit `a38e000`, and it is not a Go
   version tag: `go list -m` of the module at that commit answers the
   pseudo-version `v0.0.0-20261112212443-a38e00017076`.
   `docs/running-the-verifiers.md` and this file's opening paragraph were
@@ -1461,7 +1476,7 @@ and stability" says they should not.
 - `docs/running-the-verifiers.md` and this file's opening paragraph say
   this repository, or a commit, has no Go version tag where they said it
   has no tag (#375). The repository carries the tag `kit-2026-11-14`, which
-  is not a Go version tag: `git ls-remote --tags` of the repository prints
+  is not a Go version tag: `git ls-remote --tags` of the repository printed
   that one tag, on commit `a38e000`, and `go list -m` of the module at that
   commit, like `go run` of its `cmd/atx-verify` with `--version`, names the
   pseudo-version `v0.0.0-20261112212443-a38e00017076`. The page said the
