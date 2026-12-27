@@ -540,8 +540,8 @@ and stability" says they should not.
   this repository, and that adding a field is a minor and renaming or
   removing one a major version bump, while this file said the repository
   carried no Go version tag and a consumer pins it at a commit. Until that
-  tag, a field added keeps the format `fixture-v1`, and a field renamed or
-  removed ships it as `fixture-v2` under its own schema file and
+  tag, a field added kept the format `fixture-v1`, and a field renamed or
+  removed was to ship it as `fixture-v2` under its own schema file and
   `$schema` URI. The fixtures' `$schema` already names an address that
   resolves, the schema file on `main` (#154). No fixture, verifier or
   script changes.
