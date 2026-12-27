@@ -16,6 +16,29 @@ and stability" says they should not.
 
 ## Unreleased
 
+### Added
+
+- `README.md` shows a picture, `docs/demo/atx-verify-run.svg`, above its
+  first command: what `atx-verify` prints at the newest Go version tag,
+  `v0.1.0`. `docs/demo/draw_atx_verify.py` makes it from a real run. It
+  clones the tag into a temporary directory, builds `atx-verify` there, and
+  runs `./atx-verify --version` and `./atx-verify fixtures/`. It writes the
+  capture of the run, `docs/demo/atx-verify-run.txt`, the picture drawn from
+  the capture, and a record, `docs/demo/atx-verify-run.json`, in the form of
+  `docs/demo/atx-verify.json`, that names the version the run reported and
+  the commit. The picture is a still SVG file of text on a card: the
+  commands, the version line, and the summary line. It holds no script, no
+  link, no font, no time and no path, so the same capture gives the same
+  bytes. The script needs git and go, and no container service or network.
+  `docs/demo/test_record_atx_verify.py`, which the workflow's Python unit
+  tests step already runs, gains four cases: the picture is the capture
+  drawn again, each output line it shows is a whole line of the capture,
+  the record names the newest version tag the repository carries (said as
+  not held where the tags cannot be read), and a run in a clone of the tag
+  prints the capture. `docs/demo/atx-verify.gif`, its tape, its record and
+  `docs/demo/record-atx-verify.sh` stay as they were;
+  `docs/demo/README.md` says that script needs a container service.
+
 ### Changed
 
 - This file's opening paragraph, `docs/running-the-verifiers.md` and
