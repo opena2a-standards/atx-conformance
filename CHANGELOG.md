@@ -24,7 +24,10 @@ and stability" says they should not.
   tag. `@latest` resolves to `v0.1.0`; a commit with no Go version tag
   still resolves to a pseudo-version. Three entries under `v0.1.0` that
   gave the repository's tags of their day in the present tense give them in
-  the past. No fixture, verifier or script changes.
+  the past. The comment on `versionLine` in
+  `verifiers/go/verifier/verify.go` says the same, where it said what
+  `@latest` and `@<commit>` resolve to until the tag. No fixture or script
+  changes, and nothing in a verifier but that comment.
 
 ## v0.1.0
 
