@@ -144,6 +144,12 @@ scripts/test_check_spec_refs.py  CI gate: check_spec_refs.py's exit status and
                                  carries a citation it cannot read or lacks a
                                  file the check needs (1), each case on a
                                  tree built in a temporary directory
+scripts/test_conformance_profile.py
+                                 CI gate: conformance_profile.py's exit status,
+                                 what it prints and the conformance.json it
+                                 leaves: --check on this repository's files,
+                                 and each reason it fails for on a tree built
+                                 in a temporary directory
 scripts/test_check_wall.py       CI gate: check_wall.py's cases, each on a git
                                  repository built in a temporary directory; the
                                  wall-v1 schema against the members and forms

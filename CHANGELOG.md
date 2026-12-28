@@ -179,6 +179,25 @@ and stability" says they should not.
   `scripts/check_readme_counts.py` requires of each test module the
   workflow's Python unit tests step runs; the module's last case reads that
   line and fails without it. No fixture, script or workflow file changes.
+- `scripts/test_conformance_profile.py` holds
+  `scripts/conformance_profile.py` to what a run of it tells a contributor.
+  The script had no test module of its own: its `--self-test` holds that a
+  broken fixture fails by name, and `scripts/test_script_options.py` its
+  `-h`, `--help` and unknown-argument handling, and nothing held the exit
+  status and the lines of a run. `--check` on this repository's files exits
+  0, and a run on a copy of the committed fixtures writes the committed
+  `conformance.json`. Every other run of the script is on a tree built
+  in a temporary directory, with copies of the script and of the two it
+  imports, each run its own process. A fixture that cannot be read into a
+  requirement exits 1 with the line that says why, and `conformance.json`
+  stays as it was. `--check` exits 1 on a missing or stale profile, a
+  `docs/version-pinning.md` that is gone or does not link the pinned
+  `AIP-SPEC.md`, a citation that is no heading of `core.md`, a `notCovered`
+  list without step 7, and a red self-test case. Two options together exit 2
+  with the usage. The cases write nothing outside their temporary
+  directories and read no network. The repository layout in
+  `CONTRIBUTING.md` gains the module's line, which the module's last case
+  reads. No fixture, script or workflow file changes.
 
 ### Changed
 
