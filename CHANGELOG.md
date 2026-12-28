@@ -63,6 +63,37 @@ and stability" says they should not.
   `scripts/check_readme_counts.py` requires of each test module the
   workflow's Python unit tests step runs; the module's last case reads that
   line and fails without it. No fixture, script or workflow file changes.
+- `scripts/test_schema_validation.py` holds `scripts/schema_validation.py`
+  to what a run of it tells a contributor. The script had no test module of
+  its own: its self-test holds the format pass to altered copies it builds
+  in memory, and `scripts/test_script_options.py` its `-h`, `--help` and
+  unknown-argument handling, and nothing held the exit status and the lines
+  of a run. Each case but those on the repository as it is copies the
+  script, `schemas/`, `fixtures/` and `conformance.json` into a temporary
+  directory, alters the copies and runs the copied script as its own
+  process. The repository as it is exits 0, and `--self-test` stops before
+  the two passes. A fixture or a profile with a required member removed, a
+  member of the wrong type or a `$schema` no tracked file defines exits 1
+  and is named with the schema error; so is a credential outside the
+  vendored schema, a fixture with no `atx` member, and a fixture pinned to
+  the schema errors it carries by design once its credential validates
+  cleanly or carries another error. A format schema whose `$id` is not the
+  address its file is served from, or whose `$schema` const is not its
+  `$id`, exits 1 and is counted apart from the documents. A self-test that
+  is red exits 1 with both passes clean. A file the script cannot read (a
+  fixture or a schema that is not JSON, a missing fixture, profile or
+  vendored schema) ends the run in an exception the script does not catch:
+  the cases hold the nonzero exit status and that no summary of the
+  unfinished pass is printed. One case is marked as an expected failure: a
+  fixture pinned to one `additionalProperties` error still passes when a
+  second member the schema does not define sits beside the pinned one,
+  since jsonschema reports both in one error; the script is not changed
+  here. The cases write nothing outside their temporary directories and
+  read no network. The repository layout in `CONTRIBUTING.md` gains the
+  module's line, which `scripts/check_readme_counts.py` requires of each
+  test module the workflow's Python unit tests step runs; the module's last
+  case reads that line and fails without it. No fixture, schema, script or
+  workflow file changes.
 
 ### Changed
 
