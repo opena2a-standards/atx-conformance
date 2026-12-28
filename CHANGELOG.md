@@ -120,6 +120,32 @@ and stability" says they should not.
   each test module the workflow's Python unit tests step runs; the module's
   last case reads that line and fails without it. No fixture, script or
   workflow file changes.
+- `scripts/test_check_circl_pin.py` holds `scripts/check_circl_pin.sh` to
+  what a run of it tells a contributor. The script had no test module of its
+  own: `scripts/test_script_options.py` holds its `-h`, `--help` and
+  unknown-argument handling, and nothing held the exit status and the lines
+  of a run, so a change that let two `github.com/cloudflare/circl` versions
+  pass would have gone unnoticed until the workflow step ran on a tree with
+  two. Each case runs the script as it is, under bash. On this repository it
+  exits 0, and the version it names is the one `go.mod` at the root
+  requires. Every other case writes its `go.mod` files into a temporary
+  directory and names that directory as `<root>`, or copies the script into
+  `scripts/` of it and runs the copy with no argument. One version across
+  the files exits 0 with a `PIN` line for each in path order and a `PASS`
+  line giving the version and the count; a requirement on a `require` line,
+  in a block or marked indirect is read, a `go.mod` without the requirement
+  is a `SKIP` line and is not counted, and one under `node_modules/` or
+  `.git/` is not read. Different versions exit 1 with each file's version
+  and a `FAIL` line counting the versions, as does a copy of this
+  repository's `go.mod` files with one pin changed. No `go.mod`, or none
+  that requires the module, exits 1 with `FAIL  no go.mod requires` it; a
+  module whose path only opens with the module's path, a comment and a
+  `replace` line are not requirements. A second `<root>` exits 2 and is
+  named above the usage. The cases need no Go toolchain and no network, and
+  change no file of this repository. The repository layout in
+  `CONTRIBUTING.md` gains the module's line; the module's last case reads
+  that line and fails without it. No fixture, script or workflow file
+  changes.
 
 ### Changed
 

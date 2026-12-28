@@ -132,6 +132,11 @@ scripts/test_check_no_implementation_status.py
                                  names one (1), and the files and names it
                                  leaves alone, each case on a tree built in
                                  a temporary directory
+scripts/test_check_circl_pin.py  CI gate: check_circl_pin.sh's exit status and
+                                 what it prints on this repository (0), on
+                                 go.mod files requiring one version (0),
+                                 different versions (1) and none (1), each
+                                 of those built in a temporary directory
 scripts/test_check_wall.py       CI gate: check_wall.py's cases, each on a git
                                  repository built in a temporary directory; the
                                  wall-v1 schema against the members and forms
