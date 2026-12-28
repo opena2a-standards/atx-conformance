@@ -17,7 +17,11 @@ The script's --self-test holds that a broken fixture fails by name, through
 build(); scripts/test_script_options.py holds -h, --help and one unknown
 argument. Neither is repeated here. What these cases add is the run a
 contributor sees: the exit status, each failure as its line reads, the entry a
-fixture gives, the options read together, and each reason --check fails for.
+fixture gives, the options read together, and each reason --check fails for,
+among them a red self-test of either script it imports. The self-test holds a
+fixture nested past what json.loads reads only to failing by name; here the
+line it fails with is held, on a Python that reads that deep and on one that
+does not.
 
 TheLayout reads the repository layout of CONTRIBUTING.md, as
 check_readme_counts.py reads it, and holds its entry for this module to
@@ -29,6 +33,7 @@ saying what the module runs. Run from the repository root:
 import json
 import os
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -67,9 +72,41 @@ AIP_CITATIONS = [{"id": "AIP", "ref": AIP_REF, "section": ED25519_SIGNING},
 FIPS_CITATION = {"id": "FIPS 204", "ref": "https://csrc.nist.gov/pubs/fips/204/final",
                  "section": "ML-DSA-65"}
 
+# Past what json.loads reads before Python 3.14, which raises RecursionError
+# there; 3.14 reads it. check_spec_refs.py's DEEP, which the script's own
+# self-test nests a fixture to.
+DEEP = 100_000
+TOO_DEEP_TO_READ = "is nested too deeply to read as JSON"
+TOO_DEEP_TO_WRITE = "is nested too deeply to write into conformance.json"
+# Runs the script named after it as __main__ with json.loads reading through
+# the json package's scanner written in Python, in place of the one written in
+# C. That one's nesting is held by the interpreter's recursion limit on every
+# Python version, so a fixture nested DEEP levels raises RecursionError out of
+# json.loads on each of them, as the C scanner does before 3.14.
+PYTHON_SCANNER = """\
+import json
+import json.scanner
+import runpy
+import sys
+
+json.scanner.make_scanner = json.scanner.py_make_scanner
+json._default_decoder = json.JSONDecoder()
+sys.argv = sys.argv[1:]
+runpy.run_path(sys.argv[0], run_name="__main__")
+"""
 # What a conformance.json holds before a run that must leave it as it is.
 SENTINEL = "not written by the run\n"
 CURRENT = "conformance.json is current"
+# The last line of check_spec_refs.py's check, and of check_step7_coverage.py's,
+# where each holds.
+CITATIONS_HOLD = (f"every ATX citation names a heading of {CORE_MD}, "
+                  "and every core.md link is pinned")
+STEP_7_HOLDS = (f"{PROFILE} notCovered and the Coverage paragraph of {CORE_MD} "
+                "both list §1.3 step 7")
+# The last line of the self-test of either script the script imports, and the
+# case of it that a docstring whose Usage block is not its USAGE turns red.
+SELF_TEST_SUMMARY = re.compile(r"self-test: (\d+)/(\d+) cases green(?:, \d+ skipped)?")
+RED_USAGE = "  [RED  ] the docstring's Usage block is USAGE"
 # What the layout's entry for this module says, read by plain().
 LAYOUT_SAYS = ("conformance_profile.py", "exit status", "temporary directory")
 
@@ -85,6 +122,21 @@ def run(root, *args):
     return subprocess.run([sys.executable, "-B", str(root / "scripts" / SCRIPT), *args],
                           cwd=root, env={**os.environ, "PYTHONUTF8": "1"},
                           capture_output=True, encoding="utf-8", timeout=120)
+
+
+def run_reading_no_deeper(root, *args):
+    """run(), with json.loads raising RecursionError on a fixture nested past
+    the interpreter's recursion limit, whatever the Python version."""
+    return subprocess.run([sys.executable, "-B", "-c", PYTHON_SCANNER,
+                           str(root / "scripts" / SCRIPT), *args],
+                          cwd=root, env={**os.environ, "PYTHONUTF8": "1"},
+                          capture_output=True, encoding="utf-8", timeout=120)
+
+
+def nested(depth):
+    """The text of a fixture whose description is arrays nested depth deep."""
+    return json.dumps(fixture(description="NESTED")).replace(
+        '"NESTED"', "[" * depth + "]" * depth)
 
 
 def fixture(**members):
@@ -137,11 +189,14 @@ class TreeCase(unittest.TestCase):
                          f"wrote conformance.json ({len(written(text))} requirements)\n")
         return text
 
-    def refuses(self, fixtures, *args):
-        """The failures of a run on a tree holding `fixtures`, each without its
+    def refuses(self, fixtures, *args, run=run):
+        """refused() on a tree holding `fixtures`."""
+        return self.refused(self.tree(fixtures), *args, run=run)
+
+    def refused(self, root, *args, run=run):
+        """The failures of a run on the tree at root, each without its
         `FAIL `, on a run that exits 1, counts them on its last line and leaves
         conformance.json as it was."""
-        root = self.tree(fixtures)
         (root / PROFILE).write_text(SENTINEL, encoding="utf-8")
         done = run(root, *args)
         self.assertEqual((done.returncode, done.stderr), (1, ""), done.stdout)
@@ -183,10 +238,8 @@ class ThisRepository(TreeCase):
         self.assertEqual((done.returncode, done.stderr), (0, ""), done.stdout)
         lines = done.stdout.splitlines()
         self.assertIn(CURRENT, lines)
-        self.assertIn(f"every ATX citation names a heading of {CORE_MD}, "
-                      "and every core.md link is pinned", lines)
-        self.assertEqual(lines[-1], f"{PROFILE} notCovered and the Coverage paragraph of "
-                                    f"{CORE_MD} both list §1.3 step 7")
+        self.assertIn(CITATIONS_HOLD, lines)
+        self.assertEqual(lines[-1], STEP_7_HOLDS)
 
     def test_a_run_on_the_committed_fixtures_writes_the_committed_profile(self):
         fixtures = {path.name: path.read_text(encoding="utf-8")
@@ -248,6 +301,27 @@ class AFixtureItCannotRead(TreeCase):
     def test_not_json(self):
         failure = self.one_failure("{not json\n")
         self.assertTrue(failure.startswith("is not JSON ("), failure)
+
+    def test_bytes_that_are_not_utf8(self):
+        root = self.tree({})
+        (root / "fixtures" / "one.json").write_bytes(b'{"name": "\xff"}')
+        failures = self.refused(root)
+        self.assertEqual(len(failures), 1, failures)
+        self.assertTrue(failures[0].startswith("fixtures/one.json: is not JSON ('utf-8' codec "
+                                               "can't decode byte 0xff "), failures[0])
+
+    def test_a_file_name_that_is_not_utf8_is_named_in_printable_form(self):
+        # pathlib reads the byte 0xFF of a name as the lone surrogate U+DCFF,
+        # which cannot be printed; the failure names it as a backslash escape.
+        root = self.tree({})
+        try:
+            (root / "fixtures" / "bad-\udcff.json").write_text("{not json\n", encoding="utf-8")
+        except (OSError, ValueError) as exc:
+            self.skipTest(f"no file can be named with the byte 0xFF here ({exc})")
+        failures = self.refused(root)
+        self.assertEqual(len(failures), 1, failures)
+        self.assertTrue(failures[0].startswith("fixtures/bad-\\udcff.json: is not JSON ("),
+                        failures[0])
 
     def test_not_an_object(self):
         self.assertEqual(self.one_failure([fixture()]), "is not a JSON object")
@@ -320,8 +394,39 @@ class AFixtureItCannotRead(TreeCase):
         description = []
         for _ in range(100):
             description = [description]
-        self.assertEqual(self.one_failure(fixture(description=description)),
-                         "is nested too deeply to write into conformance.json")
+        self.assertEqual(self.one_failure(fixture(description=description)), TOO_DEEP_TO_WRITE)
+
+    def test_nested_too_deeply_to_read(self):
+        # json.loads raises RecursionError here on every Python version, and
+        # the fixture beside it, which it reads, is not listed.
+        fixtures = {"a.json": fixture(), "deep.json": nested(DEEP)}
+        says = [f"fixtures/deep.json: {TOO_DEEP_TO_READ}"]
+        self.assertEqual(self.refuses(fixtures, run=run_reading_no_deeper), says)
+        # --check says the same, and stops there.
+        self.assertEqual(self.refuses(fixtures, "--check", run=run_reading_no_deeper), says)
+
+    def test_a_fixture_json_loads_reads_is_read_the_same_through_the_python_scanner(self):
+        # What test_nested_too_deeply_to_read changes is how deep json.loads
+        # reads, and nothing else of a run.
+        root = self.tree({"one.json": fixture()})
+        text = self.writes(root)
+        done = run_reading_no_deeper(root)
+        self.assertEqual((done.returncode, done.stdout, done.stderr),
+                         (0, "wrote conformance.json (1 requirements)\n", ""))
+        self.assertEqual((root / PROFILE).read_text(encoding="utf-8"), text)
+
+    def test_nested_past_what_this_python_reads_or_writes(self):
+        # The scanner the interpreter runs with, on the nesting the script's
+        # self-test holds only to failing by name: before 3.14 json.loads
+        # cannot read it, and from 3.14 it reads what is then too deep to write.
+        text = nested(DEEP)
+        try:
+            json.loads(text)
+        except RecursionError:
+            says = TOO_DEEP_TO_READ
+        else:
+            says = TOO_DEEP_TO_WRITE
+        self.assertEqual(self.one_failure(text), says)
 
     def test_text_with_no_utf8_form(self):
         # json.dumps writes the lone surrogate as the escape \ud800.
@@ -342,6 +447,11 @@ class AFixtureItCannotRead(TreeCase):
 class MoreThanOneFixture(TreeCase):
     def test_a_repeated_requirement_names_both_fixtures(self):
         self.assertEqual(self.refuses({"a.json": fixture(), "b.json": fixture(name="t/two")}),
+                         ["fixtures/b.json: 'requirement' repeats that of fixtures/a.json"])
+
+    def test_a_requirement_repeats_another_that_differs_in_case_and_blanks(self):
+        again = fixture(name="t/two", requirement="§1.3  STEP 2:\ta Case's rule ")
+        self.assertEqual(self.refuses({"a.json": fixture(), "b.json": again}),
                          ["fixtures/b.json: 'requirement' repeats that of fixtures/a.json"])
 
     def test_every_broken_fixture_is_listed_in_the_order_of_its_name(self):
@@ -397,6 +507,15 @@ class WhatCheckFailsFor(TreeCase):
         self.assertEqual(current, CURRENT)
         self.assertTrue(failure.startswith(f"FAIL {VERSION_PINNING}: cannot be read ("), failure)
 
+    def test_a_version_pinning_page_that_is_not_utf8(self):
+        root = self.tree({"one.json": fixture()})
+        self.writes(root)
+        (root / VERSION_PINNING).write_bytes(b"\xff")
+        current, failure = self.check_fails(root)
+        self.assertEqual(current, CURRENT)
+        self.assertTrue(failure.startswith(f"FAIL {VERSION_PINNING}: cannot be read ('utf-8' "
+                                           "codec can't decode byte 0xff "), failure)
+
     def test_a_citation_that_is_no_heading_of_core_md(self):
         cited = {**ATX_CITATION, "section": "1.3 No such heading"}
         root = self.tree({"one.json": fixture(spec=[cited, *AIP_CITATIONS])})
@@ -428,6 +547,58 @@ class WhatCheckFailsFor(TreeCase):
         self.assertEqual((done.returncode, done.stderr), (1, ""), done.stdout)
         self.assertEqual([line for line in done.stdout.splitlines() if "[RED  ]" in line],
                          ["  [RED  ] the docstring's Usage block is USAGE"])
+
+    def red_self_test_of(self, imported):
+        """What --check printed after its own self-test, split at the summary
+        of the first self-test that is not all green, on a tree whose copy of
+        the `imported` script has a docstring its self-test holds red: the
+        lines down to that summary, which counts one case that is not green
+        and is the one red line, and the lines after it."""
+        root = self.tree({"one.json": fixture()})
+        self.writes(root)
+        script = root / "scripts" / imported
+        source = script.read_text(encoding="utf-8")
+        usage = f"python3 scripts/{imported} --help"
+        self.assertEqual(source.count(usage), 2, imported)
+        # The first of the two is in the docstring, whose Usage block the
+        # script's self-test holds equal to its USAGE. Its check reads neither.
+        script.write_text(source.replace(usage, usage + " ", 1), encoding="utf-8")
+        lines = self.check_fails(root)
+        self.assertEqual(lines[0], CURRENT)
+        summaries = [n for n, line in enumerate(lines)
+                     if SELF_TEST_SUMMARY.fullmatch(line)
+                     and len(set(SELF_TEST_SUMMARY.fullmatch(line).groups())) == 2]
+        self.assertEqual(len(summaries), 1, lines)
+        ran, after = lines[:summaries[0] + 1], lines[summaries[0] + 1:]
+        green, cases = map(int, SELF_TEST_SUMMARY.fullmatch(ran[-1]).groups())
+        self.assertEqual(green, cases - 1, ran[-1])
+        self.assertEqual([line for line in lines if "[RED  ]" in line], [RED_USAGE])
+        return ran, after
+
+    def test_a_red_self_test_of_check_spec_refs_stops_the_check(self):
+        ran, after = self.red_self_test_of("check_spec_refs.py")
+        # Its check, which would pass on this tree, is not run after it, nor
+        # is anything of check_step7_coverage.py.
+        self.assertEqual(after, [])
+        self.assertNotIn(CITATIONS_HOLD, ran)
+
+    def test_a_red_self_test_of_check_step7_coverage_stops_the_check(self):
+        ran, after = self.red_self_test_of("check_step7_coverage.py")
+        # check_spec_refs.py's self-test and check ran before it, and passed.
+        self.assertIn(CITATIONS_HOLD, ran)
+        # Its check, which would pass on this tree, is not run after it.
+        self.assertEqual(after, [])
+        self.assertNotIn(STEP_7_HOLDS, ran)
+
+    def test_the_tree_these_cases_edit_passes_the_check_unedited(self):
+        root = self.tree({"one.json": fixture()})
+        self.writes(root)
+        done = run(root, "--check")
+        self.assertEqual((done.returncode, done.stderr), (0, ""), done.stdout)
+        lines = done.stdout.splitlines()
+        self.assertIn(CITATIONS_HOLD, lines)
+        self.assertEqual(lines[-1], STEP_7_HOLDS)
+        self.assertFalse([line for line in lines if "[RED  ]" in line])
 
 
 class Options(TreeCase):
