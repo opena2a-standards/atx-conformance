@@ -116,6 +116,14 @@ scripts/test_check_fixture_immutability.py
                                  to compare with cannot be resolved (2), each
                                  case on a git repository built in a
                                  temporary directory
+scripts/test_schema_validation.py
+                                 CI gate: schema_validation.py's exit status
+                                 and what it prints on the repository as it
+                                 is (0) and on a copy in a temporary
+                                 directory where a fixture, the profile, a
+                                 format schema or a credential is outside
+                                 its schema, or a file cannot be read
+                                 (nonzero)
 scripts/test_check_wall.py       CI gate: check_wall.py's cases, each on a git
                                  repository built in a temporary directory; the
                                  wall-v1 schema against the members and forms
