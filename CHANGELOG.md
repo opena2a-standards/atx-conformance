@@ -146,6 +146,39 @@ and stability" says they should not.
   `CONTRIBUTING.md` gains the module's line; the module's last case reads
   that line and fails without it. No fixture, script or workflow file
   changes.
+- `scripts/test_check_spec_refs.py` holds `scripts/check_spec_refs.py` to
+  what a run of it tells a contributor. The script had no test module of its
+  own: its `--self-test` holds the function that finds the failures, and
+  `scripts/test_script_options.py` its `-h`, `--help` and unknown-argument
+  handling, and nothing held the exit status and the lines of a run. Each
+  case builds a tree in a temporary directory, with copies of the vendored
+  `core.md` and of the workflow that pins its commit, a fixture and a JCS
+  vector the case writes and a copy of the script, and runs the copy as its
+  own process. A tree whose ATX citations each name a heading of `core.md`
+  exits 0 and prints one line; so do copies of the fixtures, the JCS
+  vectors, `conformance.json` and the pages that link `core.md`. A citation
+  of a section `core.md` does not hold exits 1, with a `FAIL` line naming
+  the file and the section, in a fixture, in a JCS vector and in the
+  `specRefs` of a requirement of `conformance.json`, and a last line that
+  counts the failures; adding the heading to the copy of `core.md` fails on
+  its digest instead. A citation list that is no list of objects, an id
+  that is `ATX` but for case or blanks or is no string, a list with no ATX
+  citation, a `ref` that is not `core.md` at the pinned commit, a section
+  that is no string, a file that is not JSON or has no `spec` member, a
+  `conformance.json` with no `requirements` list and a link to `core.md` at
+  another commit each exit 1 with their own line. So do a tree with no
+  `core.md`, which is then the one failure, one with no workflow or a
+  workflow that pins another commit, and a citation directory that is
+  missing or holds no `*.json` file. The script's docstring says it does
+  not read prose such as a `notCovered` item of `conformance.json`, and a
+  case holds it to that: an item naming section 1.6, which the pinned
+  `core.md` does not hold, passes this check, and
+  `scripts/test_not_covered_sections.py` is what reads those items. The
+  cases change no file of the repository and read no network. The
+  repository layout in `CONTRIBUTING.md` gains the module's line, which
+  `scripts/check_readme_counts.py` requires of each test module the
+  workflow's Python unit tests step runs; the module's last case reads that
+  line and fails without it. No fixture, script or workflow file changes.
 
 ### Changed
 

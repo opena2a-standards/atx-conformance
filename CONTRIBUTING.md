@@ -137,6 +137,13 @@ scripts/test_check_circl_pin.py  CI gate: check_circl_pin.sh's exit status and
                                  go.mod files requiring one version (0),
                                  different versions (1) and none (1), each
                                  of those built in a temporary directory
+scripts/test_check_spec_refs.py  CI gate: check_spec_refs.py's exit status and
+                                 what it prints on a tree whose ATX citations
+                                 each name a heading of core.md (0) and on one
+                                 that cites a section core.md does not hold,
+                                 carries a citation it cannot read or lacks a
+                                 file the check needs (1), each case on a
+                                 tree built in a temporary directory
 scripts/test_check_wall.py       CI gate: check_wall.py's cases, each on a git
                                  repository built in a temporary directory; the
                                  wall-v1 schema against the members and forms
