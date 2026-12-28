@@ -108,6 +108,14 @@ scripts/test_check_step7_coverage.py
                                  CI gate: the file check_step7_coverage.py's
                                  docstring names as saying "the two drop it
                                  together" holds that sentence
+scripts/test_check_fixture_immutability.py
+                                 CI gate: check_fixture_immutability.py's exit
+                                 status and what it prints on a tree that
+                                 keeps its fixtures (0), on one that changed
+                                 a defining member (1) and where the commit
+                                 to compare with cannot be resolved (2), each
+                                 case on a git repository built in a
+                                 temporary directory
 scripts/test_check_wall.py       CI gate: check_wall.py's cases, each on a git
                                  repository built in a temporary directory; the
                                  wall-v1 schema against the members and forms

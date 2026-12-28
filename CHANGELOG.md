@@ -38,6 +38,31 @@ and stability" says they should not.
   prints the capture. `docs/demo/atx-verify.gif`, its tape, its record and
   `docs/demo/record-atx-verify.sh` stay as they were;
   `docs/demo/README.md` says that script needs a container service.
+- `scripts/test_check_fixture_immutability.py` holds
+  `scripts/check_fixture_immutability.py` to what a run of it tells a
+  contributor. The script had no test module of its own: its `--self-test`
+  holds its comparison, and `scripts/test_script_options.py` its `-h`,
+  `--help` and unknown-argument handling, and nothing held the exit status
+  and the lines of a run. Each case builds a git repository in a temporary
+  directory, with fixtures the case writes and a copy of the script, and
+  runs the copy as its own process. A tree that keeps its fixtures exits 0
+  and names the three members and the first twelve characters of the commit
+  compared with; a name that is gone is a note, and the run still exits 0.
+  A changed `atx`, `verifierState` or `expected` member exits 1, with one
+  line for each member giving the fixture's name, its path (both paths when
+  the file moved) and where in the member the change is: a member added,
+  removed or repeated, a number spelled another way, a boolean replaced by
+  a number, and five paths listed with the rest counted. A fixture that is
+  not JSON, two fixtures with one name, and a base commit or a tree with no
+  fixture exit 1 too. A `--base` or `--head` that is no commit, a clone
+  without `origin/main`, no merge base with it, and HEAD as the merge base
+  with no parent exit 2 with one line saying why. The cases read no file of
+  `fixtures/` and no `MANIFEST.sha256`, write nothing outside their
+  temporary directories, and read no network. The repository layout in
+  `CONTRIBUTING.md` gains the module's line, which
+  `scripts/check_readme_counts.py` requires of each test module the
+  workflow's Python unit tests step runs; the module's last case reads that
+  line and fails without it. No fixture, script or workflow file changes.
 
 ### Changed
 
