@@ -94,6 +94,32 @@ and stability" says they should not.
   test module the workflow's Python unit tests step runs; the module's last
   case reads that line and fails without it. No fixture, schema, script or
   workflow file changes.
+- `scripts/test_check_no_implementation_status.py` holds
+  `scripts/check_no_implementation_status.py` to what a run of it tells a
+  contributor. The script had no test module of its own: its `--self-test`
+  holds its rule, and `scripts/test_script_options.py` its `-h`, `--help`
+  and unknown-argument handling, and nothing held the exit status and the
+  lines of a run. Each case builds a tree in a temporary directory, with
+  the files the case writes and a copy of the script, and runs the copy as
+  its own process. A tree whose generated artifacts name no other codebase
+  exits 0, counts the artifacts read and says what the check does not
+  cover. Each identifier the script lists, written into a file under
+  `fixtures/`, `vectors/` or `jcs-vectors/vectors/` or into
+  `conformance.json`, exits 1 with a failure giving the file, the
+  identifier, the text around it and what to do: in any letter case, inside
+  a longer word, and in a file that is not JSON; two identifiers in one
+  file are two failures, and one identifier twice is one. The same text
+  passes in hand-maintained source and prose, in a JSON file outside those
+  places, in a directory under one of them, and in a file there whose name
+  does not end in `.json`; an artifact may name what the script does not
+  list. The module writes the identifiers and the places out, so one
+  dropped from the script fails a case. Two cases run the script on this
+  repository and only read it; none writes outside its temporary directory
+  or reads the network. The repository layout in `CONTRIBUTING.md` gains
+  the module's line, which `scripts/check_readme_counts.py` requires of
+  each test module the workflow's Python unit tests step runs; the module's
+  last case reads that line and fails without it. No fixture, script or
+  workflow file changes.
 
 ### Changed
 

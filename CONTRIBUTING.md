@@ -124,6 +124,14 @@ scripts/test_schema_validation.py
                                  format schema or a credential is outside
                                  its schema, or a file cannot be read
                                  (nonzero)
+scripts/test_check_no_implementation_status.py
+                                 CI gate: check_no_implementation_status.py's
+                                 exit status and what it prints on a tree
+                                 whose generated artifacts name no other
+                                 codebase (0) and on one where an artifact
+                                 names one (1), and the files and names it
+                                 leaves alone, each case on a tree built in
+                                 a temporary directory
 scripts/test_check_wall.py       CI gate: check_wall.py's cases, each on a git
                                  repository built in a temporary directory; the
                                  wall-v1 schema against the members and forms
