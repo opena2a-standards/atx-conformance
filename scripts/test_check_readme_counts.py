@@ -1,45 +1,39 @@
 #!/usr/bin/env python3
 """check_readme_counts.py exits 0 saying the counts match on a tree whose
-README and COSIGNERS.md state the counts its fixtures/ and jcs-vectors/ hold,
-and exits 1 naming each count that does not match.
+README and the files it describes state what the tree holds, and exits 1
+naming each count or claim that does not match.
 
 No case reads this repository's README.md, its fixtures, its JCS vectors or
 its tags. Each runs on a tree built in a temporary directory: a copy of the
-script under scripts/, so the script reads that tree as its own, a small
-README.md, COSIGNERS.md and CHANGELOG.md, four fixtures, one JCS vector, a
-generator source, and a git repository of two commits that the tag cases tag;
-the first commit holds three of the fixtures, and the kit cases pin it.
-git runs there with the machine's and the user's configuration and every
+script under scripts/, so the script reads that tree as its own, and the
+files of TREE below, each a few lines: README.md and three pages read with
+it, COSIGNERS.md, CHANGELOG.md, four fixtures, a JCS vector, a key vector, a
+workflow, a go.mod, and the sources, descriptions and schemas the checks
+read. The tree is a git repository of two commits that the tag cases tag;
+the first commit holds three of the fixtures, the module's go.mod and a
+go.mod under verifiers/go, and the kit, `@<commit>` and `@latest` cases read
+it. git runs there with the machine's and the user's configuration and every
 GIT_ variable of this process set aside. No case writes outside that
 directory, which the class removes, and none reads the network.
 
 A case calls the copy's main() and reads the exit status and what it printed.
-Two parts of main() are set aside, and the docstring of Counts says how: the
-self-test, which alters the sites of this repository's published README and
-so needs that text, and each entry of CHECKS that RUN does not name. RUN
-names the six that hold a count or a tag sentence of the README to the tree:
-`count`, which is check(), and with the counts holds the criterion (c) claim,
-the trustScore wording, the version-pinning links, the reproduction steps and
-the issue-tracker links; `signature coverage` and `Ed25519-only count`, the
-two counts of the Scope section; `kit fixture count` and `kit install-line
-fixture counts`, the counts of the kit section; and `release tag`. Each
-failure those six report has a case here that holds its exit status and its
-line, but the lines that say a pattern of the script no longer matches a
-sentence it was written for, which no README or tree brings about.
+main() runs every entry of the script's CHECKS in every case; the tree above
+passes them all, and a case alters one file, adds a tag or stages a file and
+lists each failure the run prints, as its line reads, and no other. Each
+entry of CHECKS has a section of cases below, and CASES names one case for
+each: Counts holds the script's list of checks to CASES, so a check the
+script gains has no case until one is written, and runs each named case with
+its check reporting nothing, where the case must fail.
 
-The entries RUN leaves out have no case here. They hold claims the small
-README does not make: a threshold, the behavioralProfile note, the CI
-triggers, the key sources, the version labels, the dependency lists, the
-`@<commit>` and `@latest` commands, CHANGELOG.md's top section, the source
-comments, the JCS pages, the gate's legs, the CI gate labels, the repository
-layout, the toolchain minimums, the pip commands, the specification's name,
-and the versions, dates and paragraph lengths of the front page. The
-script's self-test alters the published site of each.
+One part of main() is set aside: the self-test, which alters the sites of
+this repository's published README and so needs that text. Each case
+replaces it by one that runs no case, and the last section holds what main()
+makes of a self-test that fails, of a sentence it found, and of --self-test.
+Not held either are the lines that say a pattern of the script no longer
+matches a sentence it was written for, which no README or tree brings about.
 
-What runs is the script's own reading of the tree (load_fixtures(),
-read_readme(), count_vectors(), generator_signing(), expected_outcomes(),
-signature_suites(), pinned_fixture_counts(), repository_tags()), the six
-checks over that reading, and main()'s verdict.
+A fixture that is not JSON ends main() on an error the behavioralProfile
+check does not catch; test_a_fixture_that_is_not_json holds that as it is.
 
 scripts/test_script_options.py holds -h, --help and an unknown argument;
 they are not repeated here.
@@ -77,9 +71,43 @@ CONTRIBUTING = ROOT / "CONTRIBUTING.md"
 THIS = "scripts/test_check_readme_counts.py"
 # What the layout's entry for this module must say.
 LAYOUT_SAYS = (SCRIPT, "exit status", "temporary directory")
-# The entries of CHECKS a case runs.
-RUN = ("count", "signature coverage", "release tag", "Ed25519-only count",
-       "kit fixture count", "kit install-line fixture counts")
+# For each entry of CHECKS, in the script's order, a case of Counts that lists
+# a failure of that check and uses no subTest. Counts holds the script's list
+# to this one and runs each case with its check silenced.
+CASES = {
+    "count": "test_an_implementations_row_that_is_not_a_full_pass",
+    "threshold": "test_a_scope_row_for_a_threshold_no_fixture_declares",
+    "signature coverage": "test_a_scope_row_that_says_every_fixture",
+    "behavioralProfile": "test_a_readme_with_no_behavioral_profile_note",
+    "CI trigger": "test_a_workflow_with_no_triggers",
+    "key source": "test_a_fixture_key_no_vector_provides",
+    "version label": "test_an_intro_that_leaves_out_a_version_the_fixtures_accept",
+    "Go dependency": "test_a_dependency_list_with_another_version",
+    "`@<commit>` first commit": "test_a_first_commit_the_history_does_not_bear_out",
+    "`@latest` package path": "test_a_latest_command_under_a_directory_that_held_a_go_mod",
+    "CHANGELOG.md first command": "test_a_first_command_the_readme_does_not_open_with",
+    "release tag": "test_latest_said_to_resolve_to_a_tag_while_there_is_none",
+    "source comment on the version `go run` resolves": "test_a_missing_source_file",
+    "Go release difference": "test_a_missing_verify_go_test",
+    "CHANGELOG.md running total": "test_a_running_total_in_the_top_section",
+    "Python dependency": "test_a_missing_requirements_file",
+    "RFC 8785 library": "test_a_file_that_does_not_cite_appendix_g",
+    "TBS number": "test_a_tbs_number_that_is_not_an_integer",
+    "signing scope": "test_every_future_field_said_to_be_signed",
+    "outside code": "test_the_gate_said_to_run_no_code_from_another_repository",
+    "gate leg": "test_a_missing_profile",
+    "Ed25519-only count": "test_a_second_suite_on_an_accept_fixture_changes_the_count",
+    "CI gate label": "test_a_script_the_workflow_does_not_run",
+    "repository layout": "test_a_format_the_layout_does_not_name",
+    "README.md toolchain minimum":
+        "test_a_minimum_the_readme_does_not_state_above_its_first_command",
+    "pip version check": "test_a_readme_with_no_pip_install_line",
+    "specification name": "test_a_name_the_specification_does_not_use",
+    "kit fixture count": "test_a_readme_with_no_kit_section",
+    "kit install-line fixture counts": "test_a_count_for_main_the_fixtures_do_not_hold",
+    "README.md version or date": "test_a_version_or_a_date_in_readme_md",
+    "README.md paragraph length": "test_two_paragraphs_over_sixty_words",
+}
 
 HEADER = "Counts and claims stated in the README and the files it describes do not match the tree:"
 MATCH = ("README and COSIGNERS counts match the tree: 4 fixtures (each with one "
@@ -92,10 +120,24 @@ SIGNATURE = "README Scope table states 'Signature verification' is covered by"
 GENERATOR_NAME = "scripts/generate-fixtures/main.go"
 REPRODUCING = "README `## Reproducing the fixtures`"
 IMPLEMENTATIONS = "## Implementations that validate against this suite"
+WORKFLOW_NAME = ".github/workflows/conformance.yml"
+CONTINUOUS = "README `## Continuous verification`"
+GO_LIST = "README Go verifier dependency list"
+GO_PINS = "README `## Version pinning` table"
+GO_HEADER = "verifiers/go/verifier/verify.go header comment"
+TOP_SENTENCE = "CHANGELOG.md top-section sentence"
+ABOVE = "README.md text above its first command"
+PIP_SITE = "fenced `pip install` command"
+PIP_NOTICE = ("does not pass --disable-pip-version-check; in a new virtual environment "
+              "whose pip is older than the newest release, pip writes a notice to "
+              "standard error suggesting an upgrade of pip")
+INTEGERS = "every JSON number left in the TBS is an integer"
 # What each count of the Scope section says of a fixture it cannot place.
 UNPLACED = ("fixtures/beta.json: expected outcome is neither ACCEPT nor a reject "
             "category placed before or at step 5, so the fixtures that reach "
             "signature verification cannot be counted")
+NO_V1_0 = ("names v1.0, which no fixture expects to ACCEPT; the fixtures accept "
+           "ATX v1.1")
 UNREAD = ("fixtures/beta.json: no expected object or atx.signatures list, so the "
           "ACCEPT fixtures that carry Ed25519 signatures only cannot be counted")
 # The three sentences of the kit section, as a failure quotes them.
@@ -105,18 +147,23 @@ EXITS = "It exits 0 only when all 4 agree."
 
 # The tree: two v1.0 fixtures and two v1.1, one of those with a
 # declaredPurpose, and one JCS vector whose bytes the generator cross-checks.
-# Two fixtures are expected to ACCEPT, one of them with Ed25519 signatures
-# only; beta.json rejects before signature verification, so three reach it.
+# Two fixtures are expected to ACCEPT, one of each version and one of them
+# with Ed25519 signatures only; beta.json rejects before signature
+# verification, so three reach it. alpha.json names the one key vectors/ holds.
+KEY_ID = "did:opena2a:authority:issuer.example#key-1"
 ED25519 = {"algorithm": "Ed25519"}
 FIXTURES = {
-    "alpha.json": {"atx": {"agentId": "a", "signatures": [ED25519]},
+    "alpha.json": {"atx": {"agentId": "a", "atcVersion": "1.0", "issuerKey": KEY_ID,
+                           "signatures": [ED25519]},
                    "expected": {"verifyResult": "ACCEPT"}},
-    "beta.json": {"atx": {"agentId": "b", "signatures": [ED25519]},
+    "beta.json": {"atx": {"agentId": "b", "atcVersion": "1.0", "signatures": [ED25519]},
                   "expected": {"verifyResult": "REJECT", "rejectCategory": "EXPIRED"}},
-    "v1_1-gamma.json": {"atx": {"agentId": "c", "declaredPurpose": "billing",
+    "v1_1-gamma.json": {"atx": {"agentId": "c", "atcVersion": "1.1",
+                                "declaredPurpose": "billing",
                                 "signatures": [ED25519, {"algorithm": "ML-DSA-65"}]},
                         "expected": {"verifyResult": "ACCEPT"}},
-    "v1_1-delta.json": {"atx": {"agentId": "d", "signatures": [ED25519]},
+    "v1_1-delta.json": {"atx": {"agentId": "d", "atcVersion": "1.1",
+                                "signatures": [ED25519]},
                         "expected": {"verifyResult": "REJECT",
                                      "rejectCategory": "SIGNATURE_INVALID"}},
 }
@@ -127,8 +174,16 @@ PINNED_FIXTURES = ("alpha.json", "beta.json", "v1_1-gamma.json")
 # held to no tree.
 ABSENT = "f" * 40
 INSTALL = "go install example.invalid/kit/cmd/atx-kit@"
+MODULE = "example.invalid/suite"
+LIBRARY = "example.invalid/sigs"
+FIRST_COMMAND = f"go run {MODULE}/cmd/atx-verify@latest fixtures/"
+# A directory that held a go.mod of its own in the first commit only.
+NESTED = "verifiers/go"
 VECTOR = "jcs-vectors/vectors/one.json"
-CANONICAL_HEX = "7b7d"
+CANONICAL = '{"trustLevel":3}'
+CANONICAL_HEX = CANONICAL.encode("ascii").hex()
+VECTOR_TEXT = json.dumps({"expected": {"canonicalHex": CANONICAL_HEX,
+                                       "canonicalString": CANONICAL}}) + "\n"
 GENERATOR = f"""package main
 
 const jcsOneCanonicalHex = "{CANONICAL_HEX}"
@@ -137,10 +192,28 @@ func canonicalPayloadV10() string {{ return "" }}
 """
 PINNED = "https://github.com/opena2a-standards/atx-spec/blob/" + "0123456789abcdef" * 2 + "01234567"
 TRACKER = "https://github.com/opena2a-standards/atx-conformance/issues"
+TIMESTAMP = "2099-12-31T23:59:59+25:00x"
+KEY_SOURCE = "RFC 8032 §7.1 Test 1"
+TRIGGERS = "on every pull request and every push to `main`"
+GATE_SENTENCE = ("The gate in jcs-vectors/ holds the Go and Python canonicalizers, "
+                 "verifiers/go and verifiers/python to the same bytes.")
 
 README = f"""# A small suite
 
+Fixtures for the Agent Trust Exchange credential, ATX v1.0 and v1.1.
+
+It needs Go 1.22 or later and Python 3.9 or later.
+
+```
+{FIRST_COMMAND}
+```
+
+## Continuous verification
+
+The gates run {TRIGGERS}.
 Each run of the verifiers must report `4 pass, 0 fail`.
+
+{GATE_SENTENCE}
 
 ### Expected output
 
@@ -169,7 +242,11 @@ Each trustScore is an illustrative value.
 
 The suite is small: 1 of its 2 ACCEPT fixtures carry Ed25519 signatures only.
 
+- Behavioral profile validation. It is omitted from the fixtures.
+
 ## Fixtures
+
+- Ed25519 keypair sources: {KEY_SOURCE}
 
 | Fixture | Expected |
 |---|---|
@@ -186,12 +263,6 @@ The suite is small: 1 of its 2 ACCEPT fixtures carry Ed25519 signatures only.
 
 Report another at {TRACKER}.
 
-## Version pinning
-
-| Component | Version |
-|---|---|
-| ATX schema | [core.md]({PINNED}/core.md) |
-
 ## Reproducing the fixtures
 
 The generator signs over `canonicalPayloadV10` and stops unless its bytes
@@ -207,8 +278,46 @@ equal those of {VECTOR}.
 
 ```
 fixtures/   the 4 conformance fixtures
+schemas/*.schema.json   the fixture-v1 format
+scripts/*.py   CI gates
+scripts/test_small.py   the tests of the gates
 ```
 """
+
+# The pages read_readme() joins to README.md. They hold what README.md, read
+# alone, may not: a version of three numbers, and the lists and tables.
+RUNNING = "docs/running-the-verifiers.md"
+PIP_INSTALL = "python3 -m pip install --disable-pip-version-check -r requirements.txt"
+RUNNING_TEXT = f"""## Running the verifiers
+
+- Go 1.22 or later
+- Python 3.9 or later
+
+### Go
+
+The Go verifier requires one module:
+
+- `{LIBRARY} v1.2.3`
+
+### Python
+
+```
+{PIP_INSTALL}
+```
+"""
+PINNING = "docs/version-pinning.md"
+PINNING_TEXT = f"""## Version pinning
+
+| Component | Version | Source |
+|---|---|---|
+| ATX schema | v1.0 and v1.1 | [core.md]({PINNED}/core.md) |
+| Signature library | v1.2.3 | {LIBRARY} |
+| Ed25519 keypair sources | {KEY_SOURCE} | vectors/ |
+"""
+# The page that offers `@<commit>`; write_tree() names the first commit in it.
+VERSIONING = "docs/versioning.md"
+OFFERS = "The `@<commit>` form of the first command runs for `{pin}` or a later commit."
+VERSIONING_TEXT = f"## Versioning\n\n{OFFERS}\n"
 
 COSIGNERS = """# Cosigners
 
@@ -230,10 +339,110 @@ Changes to the suite, by release.
 - Nothing yet.
 """
 
+WORKFLOW = """name: conformance
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    steps:
+      - run: python3 scripts/check_readme_counts.py
+      - run: python3 -m unittest discover -s scripts -t scripts -p "test_*.py"
+"""
+GO_MOD = f"""module {MODULE}
+
+go 1.22
+
+require {LIBRARY} v1.2.3
+"""
+VERIFY_GO = "verifiers/go/verifier/verify.go"
+VERIFY_GO_TEXT = f"""// Package verifier checks a credential. It depends on
+// {LIBRARY} for its signatures.
+package verifier
+"""
+VERIFY_GO_TEST = "verifiers/go/verifier/verify_test.go"
+ASSEMBLE = "scripts/kit/assemble.sh"
+REQUIREMENTS = "verifiers/python/requirements.txt"
+SERIALIZER = '"""An RFC 8785 serializer. It is zero-dependency."""\n'
+JCS_README = "jcs-vectors/README.md"
+JCS_README_TEXT = f"""# JCS vectors
+
+Each vector pins the bytes of one TBS. In each of them {INTEGERS}.
+Any field the spec adds to the TBS projection is signed.
+
+The TypeScript leg runs canonicalize, which RFC 8785 Appendix G lists.
+"""
+PACKAGE = "jcs-vectors/ts/package.json"
+PACKAGE_DOC = {"name": "jcs-check",
+               "description": "Checks the vectors with canonicalize, which "
+                              "RFC 8785 Appendix G lists.",
+               "dependencies": {"canonicalize": "2.0.0"}}
+CHECK_MJS = "jcs-vectors/ts/check.mjs"
+PIN_GO = "jcs-vectors/pin/main.go"
+GATE = "jcs-vectors/run-agreement.sh"
+GATE_TEXT = """#!/bin/sh
+# Runs each leg over vectors/ and exits 0 when they agree.
+echo "=== [verifier/go] verifiers/go v1.1 path ==="
+echo "=== [verifier/python] verifiers/python v1.1 path ==="
+"""
+PROFILE = "conformance.json"
+PROFILE_SAYS = ("The Go and Python canonicalizers, verifiers/go and verifiers/python "
+                "must reproduce each vector's bytes.")
+PROFILE_DOC = {"additionalGates": [{"path": GATE, "description": PROFILE_SAYS}]}
+SPEC = "schemas/vendor/atx-spec/core.md"
+KEY_VECTOR = "vectors/issuer.json"
+KEY_DOC = {"algorithm": "Ed25519", "keyId": KEY_ID,
+           "provenance": {"source": KEY_SOURCE,
+                          "ref": "https://datatracker.ietf.org/doc/html/rfc8032#section-7.1"}}
+
+# Every file of the tree but the copy of the script, by its path.
+TREE = {
+    "README.md": README,
+    RUNNING: RUNNING_TEXT,
+    PINNING: PINNING_TEXT,
+    VERSIONING: VERSIONING_TEXT,
+    "COSIGNERS.md": COSIGNERS,
+    "CHANGELOG.md": CHANGELOG,
+    WORKFLOW_NAME: WORKFLOW,
+    "go.mod": GO_MOD,
+    VERIFY_GO: VERIFY_GO_TEXT,
+    VERIFY_GO_TEST: f'package verifier\n\nvar issuedAt = "{TIMESTAMP}"\n',
+    "interop/suite.go": "// Package interop runs the suite on another verifier.\npackage interop\n",
+    ASSEMBLE: "#!/bin/sh\n# Assembles the kit.\n",
+    "docs/demo/record-atx-verify.sh": "#!/bin/sh\n# Records the demo.\n",
+    REQUIREMENTS: "cryptography\n",
+    "verifiers/python/rfc8785.py": SERIALIZER,
+    "jcs-vectors/python/rfc8785.py": SERIALIZER,
+    "verifiers/python/verify.py": f"# trustScore is a string, so {INTEGERS}.\n",
+    JCS_README: JCS_README_TEXT,
+    PACKAGE: json.dumps(PACKAGE_DOC) + "\n",
+    CHECK_MJS: "// Runs canonicalize, which RFC 8785 Appendix G lists, on each vector.\n",
+    PIN_GO: "// Command pin prints the bytes of each vector.\npackage main\n",
+    GATE: GATE_TEXT,
+    PROFILE: json.dumps(PROFILE_DOC) + "\n",
+    SPEC: "# ATX core\n\nThe Agent Trust Exchange credential is the ATX.\n",
+    "schemas/fixture-v1.schema.json": "{}\n",
+    "scripts/test_small.py": "import unittest\n",
+    GENERATOR_NAME: GENERATOR,
+    VECTOR: VECTOR_TEXT,
+    KEY_VECTOR: json.dumps(KEY_DOC) + "\n",
+    **{f"fixtures/{name}": json.dumps(doc) + "\n" for name, doc in FIXTURES.items()},
+}
+
 
 def plain(text):
     """text as one line of words in lower case, Markdown's backticks dropped."""
     return " ".join(text.replace("`", "").split()).lower()
+
+
+def words(count):
+    """A paragraph of `count` words on two lines."""
+    half = count // 2
+    return " ".join(["word"] * half) + "\n" + " ".join(["word"] * (count - half)) + "\n"
 
 
 def git(cwd, *args):
@@ -258,11 +467,13 @@ class Counts(unittest.TestCase):
 
     The class builds the directory and its git repository once and loads the
     copy from it, so the copy's ROOT is that directory. Each case starts from
-    the files above, which agree, and from a repository with no tag; it
-    alters one file or adds one tag and calls main(). self_test() is replaced
-    by one that runs no case, and CHECKS is cut to the entries named in RUN;
-    load_fixtures(), check(), release_tag_failures() and main() are the
-    copy's own."""
+    the files of TREE, which agree, from the two commits of setUpClass() and
+    from a repository with no tag; it alters one file, adds one tag or stages
+    one file and calls main(). self_test() is replaced by one that runs no
+    case; CHECKS, tree_failures() and main() are the copy's own, so every
+    case runs every check."""
+
+    pin = ABSENT
 
     @classmethod
     def setUpClass(cls):
@@ -274,29 +485,34 @@ class Counts(unittest.TestCase):
             "check_readme_counts_on_a_small_tree", cls.root / "scripts" / SCRIPT)
         cls.script = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(cls.script)
-        cls.checks = tuple(entry for entry in cls.script.CHECKS if entry.name in RUN)
         git(cls.root, "init", "-q")
         cls.write_tree()
-        git(cls.root, "add", "--", "README.md",
+        # The first commit: three fixtures, the module's go.mod, and a go.mod
+        # of its own under verifiers/go, which the second commit removes.
+        cls.put(f"{NESTED}/go.mod", f"module {MODULE}/{NESTED}\n")
+        git(cls.root, "add", "--", "README.md", "go.mod", f"{NESTED}/go.mod",
             *(f"fixtures/{name}" for name in PINNED_FIXTURES))
         git(cls.root, "commit", "-q", "-m", "suite")
         cls.pin = git(cls.root, "rev-parse", "HEAD")
+        git(cls.root, "rm", "-q", "--", f"{NESTED}/go.mod")
         git(cls.root, "add", "--", "fixtures")
         git(cls.root, "commit", "-q", "-m", "a fourth fixture")
 
     @classmethod
     def write_tree(cls):
-        """Put back every file a case may alter, and leave the repository
-        with no tag."""
-        for name in ("fixtures", "jcs-vectors"):
-            shutil.rmtree(cls.root / name, ignore_errors=True)
-        cls.put("README.md", README)
-        cls.put("COSIGNERS.md", COSIGNERS)
-        cls.put("CHANGELOG.md", CHANGELOG)
-        cls.put("scripts/generate-fixtures/main.go", GENERATOR)
-        cls.put(VECTOR, json.dumps({"expected": {"canonicalHex": CANONICAL_HEX}}) + "\n")
-        for name, doc in FIXTURES.items():
-            cls.put(f"fixtures/{name}", json.dumps(doc) + "\n")
+        """Put back every file a case may alter or add, and leave the
+        repository with no tag and nothing staged."""
+        for path in cls.root.iterdir():
+            if path.name not in (".git", "scripts"):
+                shutil.rmtree(path) if path.is_dir() else path.unlink()
+        for path in (cls.root / "scripts").iterdir():
+            if path.name != SCRIPT:
+                shutil.rmtree(path) if path.is_dir() else path.unlink()
+        for name, text in TREE.items():
+            cls.put(name, text)
+        cls.put(VERSIONING, VERSIONING_TEXT.format(pin=cls.pin[:7]))
+        if cls.pin != ABSENT:
+            git(cls.root, "reset", "-q")
         for tag in git(cls.root, "tag", "--list").split():
             git(cls.root, "tag", "-d", tag)
 
@@ -318,13 +534,33 @@ class Counts(unittest.TestCase):
         self.assertEqual(COSIGNERS.count(old), 1, f"COSIGNERS.md holds {old!r} other than once")
         self.put("COSIGNERS.md", COSIGNERS.replace(old, new))
 
-    def run_main(self):
+    def edit(self, name, old, new):
+        """Write the file `name` of TREE with its one `old` replaced by `new`."""
+        text = (self.root / name).read_text(encoding="utf-8")
+        self.assertEqual(text.count(old), 1, f"{name} holds {old!r} other than once")
+        self.put(name, text.replace(old, new))
+
+    def add(self, name, text):
+        """Write the file `name` of TREE with `text` after it."""
+        self.put(name, (self.root / name).read_text(encoding="utf-8") + text)
+
+    def changelog(self, sentence):
+        """Write CHANGELOG.md with `sentence` as the one item added to its
+        top section, and return the item as a failure quotes it, with its
+        list marker."""
+        self.put("CHANGELOG.md", CHANGELOG + f"- {sentence}\n")
+        return f"- {sentence}"
+
+    def remove(self, name):
+        (self.root / name).unlink()
+
+    def run_main(self, self_test=(0, 0, []), argv=()):
         """(exit status, standard output, standard error) of the copy's
-        main(), given no argument."""
+        main(), given the arguments `argv`, with `self_test` as what its
+        self-test returns."""
         out, err = io.StringIO(), io.StringIO()
-        with mock.patch.object(self.script, "self_test", lambda tree, verbose: (0, 0, [])), \
-                mock.patch.object(self.script, "CHECKS", self.checks), \
-                mock.patch.object(sys, "argv", [SCRIPT]), \
+        with mock.patch.object(self.script, "self_test", lambda tree, verbose: self_test), \
+                mock.patch.object(sys, "argv", [SCRIPT, *argv]), \
                 contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
             status = self.script.main()
         return status, out.getvalue(), err.getvalue()
@@ -336,14 +572,17 @@ class Counts(unittest.TestCase):
         self.assertIn(MATCH, out)
         return out
 
-    def stale(self, holds, reach, only, accept):
+    def stale(self, holds, reach, only, accept, between=()):
         """The failures of the Scope and kit sections, in the order main()
         lists them, once fixtures/ holds `holds` fixtures of which `reach`
         reach signature verification and `accept` are expected to ACCEPT,
-        `only` of those with Ed25519 signatures only, under the README above."""
+        `only` of those with Ed25519 signatures only, under the README above.
+        `between` are the failures of the checks main() runs after the first
+        count of the Scope section and before the second."""
         return (
             f"{SIGNATURE} 3 of 4 fixtures, but {reach} of {holds} reach signature "
             f"verification (step 5)",
+            *between,
             f"README states 1 of its 2 ACCEPT fixtures carry Ed25519 signatures only, "
             f"but {only} of the {accept} fixtures expected to ACCEPT do",
             *(f"{KIT_SITE} states 4, but fixtures/ holds {holds}; a number there reads "
@@ -367,7 +606,6 @@ class Counts(unittest.TestCase):
 
     def test_the_copy_reads_the_tree_it_stands_in(self):
         self.assertEqual(self.script.ROOT, self.root)
-        self.assertEqual([entry.name for entry in self.checks], list(RUN))
         self.assertEqual(self.script.FAILURE_HEADER, HEADER)
 
     def test_counts_that_agree_exit_0_and_say_so(self):
@@ -377,7 +615,9 @@ class Counts(unittest.TestCase):
     def test_the_readme_is_not_this_repositorys(self):
         # The copy reads the README of its own tree: a count only that README
         # states is the count main() reports.
-        self.assertEqual(self.script.read_readme(self.root), README)
+        self.assertEqual(self.script.read_readme(self.root),
+                         "\n".join((README, RUNNING_TEXT, PINNING_TEXT,
+                                    VERSIONING_TEXT.format(pin=self.pin[:7]))))
         self.assertEqual(self.script.load_fixtures(self.root),
                          ({"alpha.json": False, "beta.json": False,
                            "v1_1-delta.json": False, "v1_1-gamma.json": True}, []))
@@ -529,29 +769,42 @@ class Counts(unittest.TestCase):
             f"{ROW} claims 2 v1.0 fixtures but fixtures/ holds 1 not named v1_1-*.json",
             "README fixture table has a row for fixtures/alpha.json, "
             "which is not in fixtures/",
-            *self.stale(holds=3, reach=2, only=0, accept=1))
+            *self.stale(holds=3, reach=2, only=0, accept=1, between=(
+                # alpha.json was the one v1.0 fixture expected to ACCEPT.
+                f"README intro paragraph {NO_V1_0}",
+                f"README `## Version pinning` `ATX schema` row {NO_V1_0}")))
 
     def test_a_fixtures_folder_that_holds_none(self):
         shutil.rmtree(self.root / "fixtures")
         self.fails("no fixtures found; refusing to pass vacuously",
-                   *self.stale(holds=0, reach=0, only=0, accept=0))
+                   *self.stale(holds=0, reach=0, only=0, accept=0, between=(
+                       "no fixture expects a credential to ACCEPT; refusing to pass "
+                       "the README version labels vacuously",)))
 
     def test_a_fixture_that_is_not_json(self):
-        # It still counts as a fixture, so the counts hold and its name is
-        # what the run reports: once as not JSON, and once by each count of
-        # the Scope section, which cannot place a fixture it cannot read.
+        # It still counts as a fixture, and load_fixtures() names it as not
+        # JSON. main() does not come to list that: the behavioralProfile
+        # check parses each fixture again and does not catch the error, so
+        # the run ends on it, as a failure and with no list, and a run of the
+        # script exits 1 on the traceback.
         self.put("fixtures/beta.json", "{not json\n")
-        status, out, err = self.run_main()
-        self.assertEqual(status, 1, out + err)
-        lines = [line for line in err.split("\n") if line]
-        self.assertEqual(lines[0], HEADER)
-        self.assertEqual(len(lines), 4, err)
-        self.assertTrue(lines[1].startswith("  - fixtures/beta.json is not valid JSON ("), err)
-        self.assertEqual(lines[2:], [f"  - {UNPLACED}", f"  - {UNREAD}"])
+        fixtures, failures = self.script.load_fixtures(self.root)
+        self.assertEqual(sorted(fixtures), sorted(FIXTURES))
+        self.assertEqual(len(failures), 1, failures)
+        self.assertTrue(failures[0].startswith("fixtures/beta.json is not valid JSON ("),
+                        failures)
+        with self.assertRaises(json.JSONDecodeError):
+            self.run_main()
+        done = subprocess.run([sys.executable, str(self.root / "scripts" / SCRIPT)],
+                              capture_output=True, text=True, timeout=300)
+        self.assertEqual(done.returncode, 1, done.stderr)
+        self.assertIn("json.decoder.JSONDecodeError", done.stderr)
+        self.assertNotIn("counts match the tree", done.stdout)
 
     def test_a_vector_added_without_the_readme(self):
         self.put("jcs-vectors/vectors/two.json",
-                 json.dumps({"expected": {"canonicalHex": "5b5d"}}) + "\n")
+                 json.dumps({"expected": {"canonicalHex": "5b5d",
+                                          "canonicalString": "[]"}}) + "\n")
         self.fails(f"{ROW} claims 1 vectors but jcs-vectors/vectors/ holds 2")
 
     # --- COSIGNERS.md --------------------------------------------------------
@@ -679,7 +932,8 @@ class Counts(unittest.TestCase):
 
     def test_a_readme_with_no_scope_section(self):
         self.readme("## Scope\n", "## What is covered\n")
-        self.fails("no `## Scope` section found in README; its signature-verification row "
+        self.fails("no `## Scope` section found in README",
+                   "no `## Scope` section found in README; its signature-verification row "
                    "cannot be held to the fixtures")
 
     def test_a_fixture_whose_expected_outcome_no_step_holds(self):
@@ -706,7 +960,8 @@ class Counts(unittest.TestCase):
                            f"only, but 1 of the 2 fixtures expected to ACCEPT do")
 
     def test_a_second_suite_on_an_accept_fixture_changes_the_count(self):
-        doc = {"atx": {"agentId": "a", "signatures": [ED25519, {"algorithm": "ML-DSA-65"}]},
+        doc = {"atx": dict(FIXTURES["alpha.json"]["atx"],
+                           signatures=[ED25519, {"algorithm": "ML-DSA-65"}]),
                "expected": {"verifyResult": "ACCEPT"}}
         self.put("fixtures/alpha.json", json.dumps(doc) + "\n")
         self.fails("README states 1 of its 2 ACCEPT fixtures carry Ed25519 signatures only, "
@@ -760,19 +1015,23 @@ class Counts(unittest.TestCase):
 
     def test_a_version_pinning_link_that_names_no_commit(self):
         branch = "https://github.com/opena2a-standards/atx-spec/blob/main/core.md"
-        self.readme(f"{PINNED}/core.md", branch)
+        self.edit(PINNING, f"{PINNED}/core.md", branch)
         self.fails(f"README Version pinning row 'ATX schema' links {branch} at no commit; "
                    f"link the document at the commit whose text states the version "
                    f"(.../blob/<40-hex commit>/<file>)")
 
     def test_a_version_pinning_table_with_no_link(self):
-        self.readme(f"[core.md]({PINNED}/core.md)", "core.md")
+        self.edit(PINNING, f"[core.md]({PINNED}/core.md)", "core.md")
         self.fails("README `## Version pinning` links no opena2a-standards document; "
                    "refusing to pass vacuously")
 
     def test_a_readme_with_no_version_pinning_section(self):
-        self.readme("## Version pinning\n", "## Versions\n")
-        self.fails("no `## Version pinning` section found in README")
+        self.edit(PINNING, "## Version pinning\n", "## Versions\n")
+        self.fails("no `## Version pinning` section found in README",
+                   "README `## Version pinning` `ATX schema` row not found; the ATX "
+                   "versions it names cannot be checked",
+                   f"{GO_PINS} not found; the Go module versions it states cannot be "
+                   f"checked")
 
     # --- the reproduction steps -------------------------------------------------
 
@@ -872,7 +1131,7 @@ class Counts(unittest.TestCase):
 
     def test_a_tag_the_repository_does_not_carry(self):
         sentence = "`v0.1.0` is this repository's first tag."
-        self.put("README.md", README + "\n" + sentence + "\n")
+        self.add(VERSIONING, "\n" + sentence + "\n")
         self.fails(f"{SITE} names `v0.1.0` as a tag of this repository, but the "
                    f"repository carries no tag: {sentence!r}")
         git(self.root, "tag", "v0.1.0")
@@ -928,7 +1187,7 @@ class Counts(unittest.TestCase):
         # A copy of the tree with no .git beside it: the sentence that fails
         # above passes, and the closing line says the tags were not read.
         sentence = "`v0.1.0` is this repository's first tag."
-        self.put("README.md", README + "\n" + sentence + "\n")
+        self.add(VERSIONING, "\n" + sentence + "\n")
         hidden = self.root / "not-a-repository"
         (self.root / ".git").rename(hidden)
         self.addCleanup(lambda: hidden.rename(self.root / ".git"))
@@ -936,6 +1195,810 @@ class Counts(unittest.TestCase):
         out = self.passes()
         self.assertIn("sentences on this repository's tags not held to them: none could "
                       "be read in this checkout;", out)
+
+
+    # --- threshold ---------------------------------------------------------------
+
+    def test_a_scope_row_for_a_threshold_no_fixture_declares(self):
+        row = "| Signature verification | 3 of 4 fixtures |\n"
+        self.readme(row, row + "| Threshold 2-of-3 cosignature path | 1 fixture |\n")
+        self.fails("README Scope table lists 'Threshold 2-of-3 cosignature path' as covered, "
+                   "but no fixture's verifierState declares requiredSignatures, so no "
+                   "verifier is held to a threshold")
+
+    def test_a_threshold_row_a_fixture_bears_out_or_that_claims_no_cover(self):
+        row = "| Signature verification | 3 of 4 fixtures |\n"
+        self.readme(row, row + "| Threshold 2-of-3 cosignature path | Not covered |\n")
+        self.passes()
+        self.readme(row, row + "| Threshold 2-of-3 cosignature path | 1 fixture |\n")
+        doc = dict(FIXTURES["alpha.json"], verifierState={"requiredSignatures": 2})
+        self.put("fixtures/alpha.json", json.dumps(doc) + "\n")
+        self.passes()
+
+    # --- the behavioralProfile scope note ------------------------------------------
+
+    def carry(self, *names):
+        """Give each of the fixtures `names` a behavioralProfile."""
+        for name in names:
+            doc = dict(FIXTURES[name],
+                       atx=dict(FIXTURES[name]["atx"], behavioralProfile={"days": 30}))
+            self.put(f"fixtures/{name}", json.dumps(doc) + "\n")
+
+    def test_a_profile_called_omitted_that_the_v1_1_fixtures_carry(self):
+        self.carry("v1_1-gamma.json", "v1_1-delta.json")
+        self.fails("README says behavioralProfile is omitted from the fixtures, but 2 of 4 "
+                   "carry it",
+                   "exactly the 2 v1.1 fixtures carry behavioralProfile, but the README "
+                   "scope note does not say `carried and signed in the v1.1 fixtures`")
+        self.readme("It is omitted from the fixtures.",
+                    "It is carried and signed in the v1.1 fixtures.")
+        self.passes()
+
+    def test_a_profile_no_fixture_carries_that_is_not_called_omitted(self):
+        self.readme("It is omitted from the fixtures.",
+                    "It is carried and signed in the v1.1 fixtures.")
+        self.fails("no fixture carries behavioralProfile, but the README scope note does "
+                   "not say it is omitted")
+
+    def test_a_profile_carried_by_other_than_the_v1_1_fixtures(self):
+        self.carry("alpha.json", "v1_1-gamma.json")
+        self.fails("README says behavioralProfile is omitted from the fixtures, but 2 of 4 "
+                   "carry it",
+                   "behavioralProfile is carried by a fixture set other than the v1.1 "
+                   "fixtures; restate the README scope note. Carried but not v1.1: "
+                   "['alpha.json']; v1.1 but not carried: ['v1_1-delta.json']")
+
+    def test_a_readme_with_no_behavioral_profile_note(self):
+        self.readme("- Behavioral profile validation. It", "- Behavioral profiles. It")
+        self.fails("no `- Behavioral profile validation.` scope note found in README")
+
+    # --- the CI triggers ----------------------------------------------------------
+
+    def test_a_trigger_sentence_the_workflow_does_not_bear_out(self):
+        self.readme(TRIGGERS, "on each push and pull request")
+        self.fails(f'{CONTINUOUS} does not say the gates run "{TRIGGERS}", which is what '
+                   f"{WORKFLOW_NAME} triggers on",
+                   f'{CONTINUOUS} says "each push", but {WORKFLOW_NAME} runs on pushes to '
+                   f"`main` only")
+
+    def test_triggers_that_change_under_a_readme_that_stays(self):
+        self.edit(WORKFLOW_NAME, "    branches: [main]\n", "")
+        self.fails(f'{CONTINUOUS} does not say the gates run "on every pull request and '
+                   f'every push", which is what {WORKFLOW_NAME} triggers on')
+
+    def test_a_trigger_or_a_filter_the_check_cannot_phrase(self):
+        self.edit(WORKFLOW_NAME, "  pull_request:\n", "  pull_request:\n  schedule:\n")
+        self.fails(f"{WORKFLOW_NAME} triggers on `schedule`, which this check cannot "
+                   f"phrase; extend trigger_phrase()")
+        self.write_tree()
+        self.edit(WORKFLOW_NAME, "    branches: [main]\n",
+                  "    branches: [main]\n    paths: [fixtures]\n")
+        self.fails(f"{WORKFLOW_NAME} filters `push` by `paths`, which this check cannot "
+                   f"phrase; extend trigger_phrase()")
+
+    def test_a_workflow_that_runs_on_neither_a_push_nor_a_pull_request(self):
+        self.edit(WORKFLOW_NAME, "  push:\n    branches: [main]\n  pull_request:\n",
+                  "  workflow_dispatch:\n")
+        self.fails(f"{WORKFLOW_NAME} triggers on `workflow_dispatch`, which this check "
+                   f"cannot phrase; extend trigger_phrase()",
+                   f"{WORKFLOW_NAME} triggers on neither `push` nor `pull_request`")
+
+    def test_a_workflow_with_no_triggers(self):
+        self.edit(WORKFLOW_NAME, "on:\n  push:\n    branches: [main]\n  pull_request:\n", "")
+        self.fails(f"no `on:` triggers found in {WORKFLOW_NAME}")
+
+    def test_a_missing_workflow(self):
+        # No step runs the script either, which the layout calls a CI gate;
+        # the test module has a layout line of its own that calls it none.
+        self.remove(WORKFLOW_NAME)
+        self.fails(f"{WORKFLOW_NAME} is missing; the README's statement of when the gates "
+                   f"run cannot be checked",
+                   f"README layout calls every scripts/*.py a CI gate, but "
+                   f"{WORKFLOW_NAME} does not run scripts/{SCRIPT}; give it its own "
+                   f"layout line saying how it is run")
+
+    def test_a_readme_with_no_continuous_verification_section(self):
+        self.readme("## Continuous verification\n", "## Gates\n")
+        self.fails("no `## Continuous verification` section found in README")
+
+    # --- the key sources ----------------------------------------------------------
+
+    def key(self, name=KEY_VECTOR, **changes):
+        """Write a key vector: KEY_DOC with `changes` made to its members,
+        those of provenance among them."""
+        doc = dict(KEY_DOC, provenance=dict(KEY_DOC["provenance"]))
+        for member, value in changes.items():
+            holder = doc["provenance"] if member in ("source", "ref") else doc
+            if value is None:
+                del holder[member]
+            else:
+                holder[member] = value
+        self.put(name, json.dumps(doc) + "\n")
+
+    def test_a_fixture_key_no_vector_provides(self):
+        nobody = "did:opena2a:authority:nobody.example#key-1"
+        doc = dict(FIXTURES["beta.json"], atx=dict(FIXTURES["beta.json"]["atx"], key=nobody))
+        self.put("fixtures/beta.json", json.dumps(doc) + "\n")
+        self.fails(f"fixtures name key {nobody}, which no vectors/*.json provides, so its "
+                   f"source is listed nowhere")
+
+    def test_a_key_source_a_readme_site_does_not_name(self):
+        self.readme(f"sources: {KEY_SOURCE}", "sources: RFC 8032 §7.1 Test 2")
+        self.fails(f"README fixture conventions list does not name the key source of "
+                   f"{KEY_VECTOR} ({KEY_ID}): {KEY_SOURCE}")
+        self.write_tree()
+        self.edit(PINNING, f"| {KEY_SOURCE} |", "| RFC 8032 §7.3 Test 1 |")
+        self.fails(f"README version-pinning table does not name the key source of "
+                   f"{KEY_VECTOR} ({KEY_ID}): {KEY_SOURCE}")
+
+    def test_a_readme_with_no_key_source_list(self):
+        self.readme("- Ed25519 keypair sources:", "- Keys:")
+        self.fails("no README fixture conventions list row found in README (pattern "
+                   "'^- Ed25519 keypair sources?:.*$')")
+
+    def test_a_version_pinning_table_with_no_key_source_row(self):
+        self.edit(PINNING, "| Ed25519 keypair sources |", "| Keys |")
+        self.fails("no README version-pinning table row found in README (pattern "
+                   "'^\\\\| Ed25519 keypair sources? \\\\|.*$')")
+
+    def test_a_vector_whose_ref_does_not_link_the_section_it_cites(self):
+        self.key(ref="https://datatracker.ietf.org/doc/html/rfc8032#section-7.3")
+        self.fails(f"{KEY_VECTOR} cites RFC 8032 §7.1 but its ref links §7.3")
+        self.key(ref="https://example.invalid/keys")
+        self.fails(f"{KEY_VECTOR} cites RFC 8032 §7.1 but its ref links no RFC 8032 section")
+
+    def test_a_vector_whose_source_names_no_test_or_is_not_there(self):
+        self.key(source="RFC 8032")
+        self.fails(f"{KEY_VECTOR} source 'RFC 8032' names no `§N Test N`")
+        self.key(source=None)
+        self.fails(f"{KEY_VECTOR} has no provenance.source")
+
+    def test_a_key_derived_from_a_label(self):
+        partner = "did:opena2a:authority:partner.example#key-1"
+        label = "SHA-256 of the label partner.example"
+        self.key("vectors/partner.json", keyId=partner, source=label, ref=None)
+        self.fails(*(f"{site} does not name the key source of vectors/partner.json "
+                     f"({partner}): {label}"
+                     for site in ("README fixture conventions list",
+                                  "README version-pinning table")))
+        self.readme(f"sources: {KEY_SOURCE}", f"sources: {KEY_SOURCE}; {label}")
+        self.edit(PINNING, f"| {KEY_SOURCE} |", f"| {KEY_SOURCE}; {label} |")
+        self.passes()
+
+    def test_vectors_that_hold_no_ed25519_key(self):
+        self.key(algorithm="ML-DSA-65")
+        self.fails("no Ed25519 keypair found in vectors/; refusing to pass vacuously")
+
+    def test_a_key_vector_that_cannot_be_read(self):
+        unprovided = (f"fixtures name key {KEY_ID}, which no vectors/*.json provides, so "
+                      f"its source is listed nowhere")
+        none = "no Ed25519 keypair found in vectors/; refusing to pass vacuously"
+        self.put(KEY_VECTOR, "[]\n")
+        self.fails(f"{KEY_VECTOR} is not a JSON object", unprovided, none)
+        self.put(KEY_VECTOR, "{not json\n")
+        status, out, err = self.run_main()
+        self.assertEqual(status, 1, out + err)
+        lines = [line for line in err.split("\n") if line]
+        self.assertEqual(lines[0], HEADER)
+        self.assertTrue(lines[1].startswith(f"  - {KEY_VECTOR} cannot be read as JSON ("), err)
+        self.assertEqual(lines[2:], [f"  - {unprovided}", f"  - {none}"])
+
+    # --- the version labels --------------------------------------------------------
+
+    def test_an_intro_that_leaves_out_a_version_the_fixtures_accept(self):
+        self.readme("ATX v1.0 and v1.1.", "ATX v1.0.")
+        self.fails("README intro paragraph omits v1.1; the fixtures accept ATX v1.0 and v1.1")
+
+    def test_a_schema_row_that_names_a_version_no_fixture_accepts(self):
+        self.edit(PINNING, "| v1.0 and v1.1 |", "| v1.0, v1.1 and v2.0 |")
+        self.fails("README `## Version pinning` `ATX schema` row names v2.0, which no "
+                   "fixture expects to ACCEPT; the fixtures accept ATX v1.0 and v1.1")
+
+    def test_a_label_that_leaves_out_one_version_and_names_another(self):
+        self.readme("ATX v1.0 and v1.1.", "ATX v1.0 and v1.2.")
+        self.fails("README intro paragraph omits v1.1 and names v1.2, which no fixture "
+                   "expects to ACCEPT; the fixtures accept ATX v1.0 and v1.1")
+
+    def test_a_readme_with_no_title_has_no_intro_to_hold(self):
+        self.readme("# A small suite\n", "")
+        self.fails("README intro paragraph not found; the ATX versions it names cannot "
+                   "be checked")
+
+    def test_a_version_pinning_table_with_no_schema_row(self):
+        self.edit(PINNING, "| ATX schema |", "| Schema |")
+        self.fails("README `## Version pinning` `ATX schema` row not found; the ATX "
+                   "versions it names cannot be checked")
+
+    # --- the Go verifier's dependencies --------------------------------------------
+
+    def test_a_requirement_the_three_sites_leave_out(self):
+        self.add("go.mod", "\nrequire example.invalid/curves v0.4.0\n")
+        self.fails(f"{GO_LIST} omits `example.invalid/curves v0.4.0`, which go.mod requires",
+                   f"{GO_PINS} has no row for example.invalid/curves, which go.mod pins "
+                   f"at v0.4.0",
+                   f"{GO_HEADER} does not name example.invalid/curves, which go.mod requires")
+
+    def test_an_indirect_requirement_is_not_held(self):
+        self.add("go.mod", "\nrequire example.invalid/curves v0.4.0 // indirect\n")
+        self.passes()
+
+    def test_a_dependency_list_with_another_version(self):
+        self.edit(RUNNING, f"`{LIBRARY} v1.2.3`", f"`{LIBRARY} v1.2.4`")
+        self.fails(f"{GO_LIST} states `{LIBRARY} v1.2.4` but go.mod pins v1.2.3")
+
+    def test_a_dependency_list_with_a_module_go_mod_does_not_require(self):
+        item = f"- `{LIBRARY} v1.2.3`\n"
+        self.edit(RUNNING, item, item + "- `example.invalid/curves v0.4.0`\n")
+        self.fails(f"{GO_LIST} lists `example.invalid/curves`, which go.mod does not "
+                   f"require directly")
+
+    def test_a_version_pinning_row_with_another_module_version(self):
+        self.edit(PINNING, "| Signature library | v1.2.3 |", "| Signature library | v1.2.4 |")
+        self.fails(f"{GO_PINS} states {LIBRARY} v1.2.4 but go.mod pins v1.2.3")
+
+    def test_a_verify_go_header_that_does_not_name_a_requirement(self):
+        self.edit(VERIFY_GO, LIBRARY, "a library")
+        self.fails(f"{GO_HEADER} does not name {LIBRARY}, which go.mod requires")
+
+    def test_a_readme_with_no_go_section(self):
+        self.edit(RUNNING, "### Go\n", "### The Go verifier\n")
+        self.fails(f"{GO_LIST} not found: README has no `### Go` section")
+
+    def test_a_go_mod_with_no_direct_requirement(self):
+        self.edit("go.mod", f"require {LIBRARY} v1.2.3\n", "")
+        self.fails("go.mod states no direct requirement; refusing to pass the Go "
+                   "verifier's stated dependencies vacuously")
+
+    def test_a_missing_go_mod(self):
+        self.remove("go.mod")
+        self.fails("go.mod is missing; the Go verifier's stated dependencies cannot be "
+                   "checked")
+
+    def test_a_missing_verify_go(self):
+        self.remove(VERIFY_GO)
+        self.fails(f"{GO_HEADER} not found: {VERIFY_GO} is missing",
+                   f"{VERIFY_GO} is missing; what its comments say about the version "
+                   f"`go run` resolves cannot be checked")
+
+    # --- the first commit `@<commit>` runs from --------------------------------------
+
+    def test_the_first_commit_of_the_module_is_read_from_the_history(self):
+        self.assertEqual(self.script.first_module_commit(self.root, GO_MOD), self.pin)
+        out = self.passes()
+        self.assertIn(f"each sentence offering `@<commit>` names its first commit, "
+                      f"{self.pin[:7]}, the first in HEAD's history whose go.mod at the "
+                      f"root declares the module;", out)
+
+    def test_a_first_commit_the_history_does_not_bear_out(self):
+        self.edit(VERSIONING, f"`{self.pin[:7]}`", "`0000000`")
+        self.fails(f"README `@<commit>` sentence names `0000000` as the first commit the "
+                   f"form runs from, but the first commit in HEAD's history whose go.mod "
+                   f"at the root declares the module is {self.pin[:7]} ({self.pin})")
+
+    def test_a_commit_form_offered_with_no_first_commit(self):
+        sentence = "The `@<commit>` form of the first command runs at any commit."
+        self.put(VERSIONING, f"## Versioning\n\n{sentence}\n")
+        self.fails(f"README `@<commit>` sentence names no first commit the form runs from "
+                   f"(\"for `<commit>` or a later commit\"); before the first commit whose "
+                   f"go.mod at the root declares the module, `go run` cannot resolve the "
+                   f"verifier: {sentence!r}")
+
+    # --- the package a `@latest` command names ---------------------------------------
+
+    def test_a_latest_command_under_a_directory_that_held_a_go_mod(self):
+        self.assertEqual(self.script.nested_module_dirs(self.root), [NESTED])
+        command = f"go run {MODULE}/{NESTED}@latest"
+        self.add(RUNNING, f"\n```\n{command} fixtures/\n```\n")
+        self.fails(f"README `go run <module>/<dir>@latest` command `{command}` names a "
+                   f"package under {NESTED}, which held a go.mod of its own in HEAD's "
+                   f"history; the module proxy can answer `{MODULE}/{NESTED}@latest` with "
+                   f"that module, and go run exits 1 when its go.mod declares another path")
+
+    def test_a_latest_command_of_another_module_is_not_held(self):
+        self.add(RUNNING, f"\n```\ngo run example.invalid/other/{NESTED}@latest fixtures/\n```\n")
+        out = self.passes()
+        self.assertIn("each fenced `go run <module>/<dir>@latest` command names a package "
+                      "under none of the 1 directories whose go.mod is in HEAD's history;",
+                      out)
+
+    # --- the command CHANGELOG.md calls the README's first ---------------------------
+
+    def test_a_first_command_the_readme_does_not_open_with(self):
+        named = f"go run {MODULE}/{NESTED}@latest"
+        sentence = self.changelog(f"`{named}` is README.md's first command.")
+        self.fails(f"{TOP_SENTENCE} names `{named}` as README.md's first command, but "
+                   f"README.md opens with `{FIRST_COMMAND}`: {sentence!r}")
+
+    def test_the_first_command_named_as_it_is_or_by_its_module(self):
+        for named in (FIRST_COMMAND, FIRST_COMMAND.replace(MODULE, "<module>")):
+            self.changelog(f"`{named}` is README.md's first command.")
+            out = self.passes()
+            self.assertIn(f"each `go run` command the CHANGELOG.md top section, "
+                          f"`## Unreleased`, names as README.md's first command is "
+                          f"`{FIRST_COMMAND}`;", out)
+
+    def test_a_missing_changelog(self):
+        self.remove("CHANGELOG.md")
+        self.fails("CHANGELOG.md is missing; the commands its top section names as "
+                   "README.md's first command cannot be checked")
+
+    def test_a_changelog_with_no_section(self):
+        self.edit("CHANGELOG.md", "## Unreleased\n", "### Unreleased\n")
+        self.fails("CHANGELOG.md has no `## ` heading; the commands its top section names "
+                   "as README.md's first command cannot be checked")
+
+    # --- the source comments on the version `go run` resolves ------------------------
+
+    def test_a_comment_that_gives_a_pseudo_version_to_a_commit_with_no_tag(self):
+        told = ("gives a pseudo-version to a commit with no tag, but Go resolves a commit "
+                "to a pseudo-version unless the commit carries a Go version tag, a tag "
+                "named for a semantic version; say the commit has no Go version tag:")
+        sentence = "At a commit that has no tag, go run resolves the module to a pseudo-version."
+        self.add(VERIFY_GO, "\n// At a commit that has no tag, go run resolves the\n"
+                            "// module to a pseudo-version.\n")
+        self.fails(f"comment on the version `go run` resolves in {VERIFY_GO} {told} "
+                   f"{sentence!r}")
+        self.write_tree()
+        sentence = "An untagged commit resolves to a pseudo-version."
+        self.add(ASSEMBLE, f"# {sentence}\n")
+        self.fails(f"comment on the version `go run` resolves in {ASSEMBLE} {told} "
+                   f"{sentence!r}")
+
+    def test_a_comment_that_says_the_commit_has_no_go_version_tag(self):
+        self.add(VERIFY_GO, "\n// At a commit that has no Go version tag, go run resolves\n"
+                            "// the module to a pseudo-version.\n")
+        self.passes()
+
+    def test_a_missing_source_file(self):
+        self.remove(ASSEMBLE)
+        self.fails(f"{ASSEMBLE} is missing; what its comments say about the version "
+                   f"`go run` resolves cannot be checked")
+
+    # --- a result CHANGELOG.md says can still differ by Go release -------------------
+
+    def test_a_difference_by_release_on_a_timestamp_the_tests_write(self):
+        sentence = self.changelog(f"The error on `{TIMESTAMP}` can still differ by release.")
+        self.fails(f"CHANGELOG.md top-section sentence on the Go release says the result "
+                   f"on `{TIMESTAMP}` can still differ by release, but {VERIFY_GO_TEST} "
+                   f"writes that timestamp, and what its tests expect of it does not "
+                   f"depend on the Go release; say which change made the result the same: "
+                   f"{sentence!r}")
+
+    def test_a_difference_by_release_on_a_timestamp_the_tests_do_not_write(self):
+        self.changelog("The error on `2099-01-01T00:00:00+25:00x` can still differ by release.")
+        self.passes()
+
+    def test_a_missing_verify_go_test(self):
+        self.remove(VERIFY_GO_TEST)
+        self.fails(f"{VERIFY_GO_TEST} is missing; a CHANGELOG.md top-section sentence "
+                   f"saying a result can still differ by release cannot be held to the "
+                   f"timestamps its tests write")
+
+    # --- a running total in CHANGELOG.md ---------------------------------------------
+
+    def test_a_running_total_in_the_top_section(self):
+        for sentence, total in (
+                ("The self-test stands at 319 altered count sites.", "319 altered count sites"),
+                ("The suite has 41 fixtures.", "has 41 fixtures"),
+                ("The step runs the 12 tests of the gate.", "the 12 tests")):
+            sentence = self.changelog(sentence)
+            self.fails(f"{TOP_SENTENCE} states `{total}`, a total another change of the "
+                       f"release can add to while this sentence stays as it is; say what "
+                       f"the change adds or how the count went, as `adds 3 cases` and "
+                       f"`go from 41 to 43` do: {sentence!r}")
+
+    def test_what_a_change_adds_and_a_total_below_the_top_section(self):
+        self.changelog("The change adds 3 cases, and the fixtures go from 41 to 43.")
+        self.passes()
+        self.add("CHANGELOG.md", "\n## An earlier release\n\n- The suite has 41 fixtures.\n")
+        self.passes()
+
+    # --- the Python verifier's dependencies ------------------------------------------
+
+    def test_the_python_verifier_called_zero_dependency(self):
+        claim = "The Python verifier is zero-dependency."
+        self.add(JCS_README, f"\n{claim}\n")
+        self.fails(f'{JCS_README} calls the Python verifier zero-dependency ("{claim}"), '
+                   f"but {REQUIREMENTS} requires cryptography")
+        # It is true of a verifier whose requirements.txt names no package.
+        self.put(REQUIREMENTS, "# no package\n")
+        self.passes()
+
+    def test_a_missing_requirements_file(self):
+        self.remove(REQUIREMENTS)
+        self.fails(f"{REQUIREMENTS} is missing; the Python verifier's stated dependencies "
+                   f"cannot be checked")
+
+    def test_a_missing_serializer(self):
+        self.remove("verifiers/python/rfc8785.py")
+        self.fails("verifiers/python/rfc8785.py is missing; what it says about the Python "
+                   "verifier's dependencies cannot be checked")
+
+    # --- the RFC 8785 libraries --------------------------------------------------------
+
+    def test_a_library_called_a_reference_implementation_or_port(self):
+        self.add(CHECK_MJS, "// canonicalize is the RFC 8785 reference\n// implementation.\n")
+        self.fails(f'{CHECK_MJS} calls an RFC 8785 library "RFC 8785 reference '
+                   f'implementation", but RFC 8785 designates no reference implementation')
+        self.write_tree()
+        self.add(PIN_GO, "// It runs the webpki.org reference port.\n")
+        self.fails(f'{PIN_GO} calls an RFC 8785 library "reference port", but RFC 8785 '
+                   f"designates no reference implementation")
+
+    def test_a_file_that_does_not_cite_appendix_g(self):
+        self.put(CHECK_MJS, "// Runs canonicalize on each vector.\n")
+        self.fails(f"{CHECK_MJS} does not say canonicalize is listed in RFC 8785 Appendix G")
+
+    def test_a_missing_file_of_the_typescript_leg(self):
+        self.remove(CHECK_MJS)
+        self.fails(f"{CHECK_MJS} is missing; what it says about an RFC 8785 library "
+                   f"cannot be checked")
+
+    # --- the JSON numbers of the TBS ---------------------------------------------------
+
+    def vector(self, canonical):
+        """Write the JCS vector with `canonical` as its canonical string; the
+        bytes the generator cross-checks stay."""
+        doc = {"expected": {"canonicalHex": CANONICAL_HEX}}
+        if canonical is not None:
+            doc["expected"]["canonicalString"] = canonical
+        self.put(VECTOR, json.dumps(doc) + "\n")
+
+    def test_a_tbs_number_that_is_not_an_integer(self):
+        self.vector('{"trustLevel":3,"trustScore":0.5}')
+        self.fails(f"{VECTOR}: TBS member trustScore is the JSON number 0.5, not an "
+                   f"integer; {JCS_README} states {INTEGERS}")
+
+    def test_a_member_called_the_only_json_number(self):
+        self.add("verifiers/python/verify.py", "# trustLevel is the only JSON number.\n")
+        self.passes()
+        self.vector('{"behavioralProfile":{"observationDays":30},"trustLevel":3}')
+        self.fails(f"verifiers/python/verify.py says `trustLevel` is the only JSON number "
+                   f"in the TBS, but the vectors carry 2: behavioralProfile.observationDays "
+                   f"(1 of 1), trustLevel (1 of 1); say {INTEGERS}")
+
+    def test_a_jcs_readme_that_does_not_say_the_numbers_are_integers(self):
+        self.edit(JCS_README, f" In each of them {INTEGERS}.", "")
+        self.fails(f"{JCS_README} does not state that {INTEGERS}; it is what "
+                   f"cross-language agreement on the TBS numbers rests on")
+
+    def test_a_vector_with_no_canonical_string(self):
+        self.vector(None)
+        self.fails(f"{VECTOR} has no parseable expected.canonicalString")
+
+    def test_a_tree_with_no_jcs_vector(self):
+        # The count of the sibling row, the generator's cross-check and the
+        # reproduction steps lose the vector with the TBS check.
+        self.remove(VECTOR)
+        self.fails(f"{ROW} claims 1 vectors but jcs-vectors/vectors/ holds 0",
+                   f"{GENERATOR_NAME} constant jcsOneCanonicalHex equals the "
+                   f"expected.canonicalHex of no jcs-vectors/vectors/*.json",
+                   f"{REPRODUCING} names {VECTOR}, which {GENERATOR_NAME} does not "
+                   f"cross-check against",
+                   "no jcs-vectors/vectors/*.json found; refusing to pass vacuously")
+
+    def test_a_missing_pin_program(self):
+        self.remove(PIN_GO)
+        self.fails(f"{PIN_GO} is missing; what it says about an RFC 8785 library cannot "
+                   f"be checked",
+                   f"{PIN_GO} is missing; it states which JSON numbers the TBS carries")
+
+    # --- what jcs-vectors/README.md says v1.1 signs -------------------------------------
+
+    def test_every_future_field_said_to_be_signed(self):
+        self.add(JCS_README, "\nIn v1.1 every future field is signed.\n")
+        self.fails(f'{JCS_README} says "every future field" is signed, but the TBS is an '
+                   f"explicit projection and a member it does not name stays unsigned; "
+                   f'say "any field the spec adds to the TBS projection"')
+
+    def test_a_jcs_readme_without_the_projection_rule(self):
+        self.edit(JCS_README, "Any field the spec adds to the TBS projection is signed.\n", "")
+        self.fails(f"{JCS_README} does not say a field is signed once the spec adds it to "
+                   f"the TBS projection")
+
+    def test_a_missing_jcs_readme(self):
+        # Five checks read the file, and each says what it could not hold.
+        self.remove(JCS_README)
+        self.fails(f"{JCS_README} is missing; what it says about the Python verifier's "
+                   f"dependencies cannot be checked",
+                   f"{JCS_README} is missing; what it says about an RFC 8785 library "
+                   f"cannot be checked",
+                   f"{JCS_README} is missing; it states which JSON numbers the TBS carries",
+                   f"{JCS_README} is missing; it states what v1.1 signs",
+                   f"{JCS_README} is missing; what it says the byte-agreement gate runs "
+                   f"cannot be checked")
+
+    # --- the code the byte-agreement gate runs -------------------------------------------
+
+    def test_the_gate_said_to_run_no_code_from_another_repository(self):
+        self.add(JCS_README, "\nIt runs no code from another repository.\n")
+        self.fails(f'{JCS_README} says the gate "runs no code from another repository", '
+                   f"but its legs run canonicalize; say it runs no issuer, "
+                   f"offline-verifier or broker code")
+
+    def test_the_gate_script_said_to_run_no_code_outside_this_repository(self):
+        self.add(GATE, "# It runs no code outside this\n# repository.\n")
+        self.put("jcs-vectors/go.mod",
+                 f"module {MODULE}/jcs\n\nrequire example.invalid/jcs v1.0.0\n")
+        self.fails(f'{GATE} says the gate "runs no code outside this repository", but its '
+                   f"legs run example.invalid/jcs, canonicalize; say it runs no issuer, "
+                   f"offline-verifier or broker code")
+
+    def test_the_claim_is_true_of_a_gate_whose_legs_run_no_library(self):
+        self.add(JCS_README, "\nIt runs no code from another repository.\n")
+        self.put(PACKAGE, json.dumps(dict(PACKAGE_DOC, dependencies={})) + "\n")
+        self.passes()
+
+    def test_a_missing_gate_script(self):
+        self.remove(GATE)
+        self.fails(f"{GATE} is missing; what it says the byte-agreement gate runs cannot "
+                   f"be checked",
+                   f"{GATE} is missing; the legs its descriptions must name cannot be read")
+
+    # --- the legs a description of the gate names ----------------------------------------
+
+    def unnamed(self, site, text, leg):
+        return (f'{site} ("{text[:60]}...") does not name {leg}, whose own v1.1 path '
+                f"{GATE} also runs over the vectors")
+
+    def test_a_readme_description_that_leaves_out_a_leg(self):
+        self.readme(", verifiers/go and verifiers/python to", " and verifiers/go to")
+        self.fails(self.unnamed(
+            "README description of the JCS byte-agreement gate",
+            GATE_SENTENCE.replace(", verifiers/go and verifiers/python to",
+                                  " and verifiers/go to"),
+            "verifiers/python"))
+
+    def test_a_profile_description_that_leaves_out_the_legs(self):
+        says = "The Go and Python canonicalizers must reproduce each vector's bytes."
+        self.put(PROFILE, json.dumps({"additionalGates": [{"path": GATE,
+                                                           "description": says}]}) + "\n")
+        self.fails(*(self.unnamed(f"conformance.json description of {GATE}", says, leg)
+                     for leg in ("verifiers/go", "verifiers/python")))
+
+    def test_a_leg_the_gate_gains(self):
+        self.add(GATE, 'echo "=== [verifier/rust] verifiers/rust v1.1 path ==="\n')
+        self.fails(self.unnamed("README description of the JCS byte-agreement gate",
+                                GATE_SENTENCE, "verifiers/rust"),
+                   self.unnamed(f"conformance.json description of {GATE}", PROFILE_SAYS,
+                                "verifiers/rust"))
+
+    def test_a_missing_profile(self):
+        self.remove(PROFILE)
+        self.fails(f"conformance.json is missing; its description of {GATE} cannot be "
+                   f"checked")
+
+    # --- the scripts the layout calls CI gates -------------------------------------------
+
+    def test_a_script_the_workflow_does_not_run(self):
+        self.put("scripts/report.py", "print('report')\n")
+        self.fails(f"README layout calls every scripts/*.py a CI gate, but {WORKFLOW_NAME} "
+                   f"does not run scripts/report.py; give it its own layout line saying "
+                   f"how it is run")
+
+    def test_a_script_with_a_layout_line_of_its_own(self):
+        self.put("scripts/report.py", "print('report')\n")
+        line = "scripts/test_small.py "
+        self.readme(line, "scripts/report.py   a CI gate\n" + line)
+        self.fails(f"README layout calls scripts/report.py a CI gate, but {WORKFLOW_NAME} "
+                   f"does not run it")
+        self.readme(line, "scripts/report.py   run by hand\n" + line)
+        self.passes()
+
+    def test_a_script_a_step_runs_or_a_script_so_run_imports(self):
+        self.put("scripts/report.py", "import report_lines\n")
+        self.put("scripts/report_lines.py", "LINES = ()\n")
+        self.add(WORKFLOW_NAME, "      - run: python3 scripts/report.py\n")
+        self.passes()
+
+    def test_the_forms_of_a_step_that_runs_a_script(self):
+        unrun = (f"README layout calls every scripts/*.py a CI gate, but {WORKFLOW_NAME} "
+                 f"does not run scripts/report.py; give it its own layout line saying "
+                 f"how it is run")
+        self.put("scripts/report.py", "print('report')\n")
+        for step in ("      - run: |\n          python3 scripts/report.py\n",
+                     "      - name: report\n        run: >\n          python3\n"
+                     "          scripts/report.py\n",
+                     "      - {name: report, run: python3 scripts/report.py}\n",
+                     '      - run: "python3 scripts/report.py"\n',
+                     "      - run: python3 scripts/check_readme_counts.py && \\\n"
+                     "          python3 scripts/report.py\n"):
+            self.put(WORKFLOW_NAME, WORKFLOW + step)
+            status, out, err = self.run_main()
+            self.assertEqual((status, err), (0, ""), step)
+        # A script a comment names, in the workflow or in a command, is not run.
+        for step in ("      # - run: python3 scripts/report.py\n",
+                     "      - run: |\n          # python3 scripts/report.py\n"
+                     "          true\n"):
+            self.put(WORKFLOW_NAME, WORKFLOW + step)
+            self.fails(unrun)
+
+    def test_a_discovery_run_over_another_directory_runs_no_module_here(self):
+        self.put("scripts/test_more.py", "import unittest\n")
+        self.edit(WORKFLOW_NAME, "discover -s scripts -t scripts", "discover -s tests -t tests")
+        self.fails(f"README layout calls every scripts/*.py a CI gate, but {WORKFLOW_NAME} "
+                   f"does not run scripts/test_more.py; give it its own layout line saying "
+                   f"how it is run")
+
+    def test_a_layout_that_calls_no_script_a_gate(self):
+        self.put("scripts/report.py", "print('report')\n")
+        self.readme("scripts/*.py   CI gates", "scripts/*.py   scripts")
+        self.passes()
+
+    # --- the repository layout -----------------------------------------------------------
+
+    def test_a_top_level_directory_with_no_layout_line(self):
+        self.assertEqual(self.script.tracked_top_directories(self.root), ["fixtures"])
+        git(self.root, "add", "--", "vectors")
+        self.fails("README layout has no line for vectors/, a top-level directory holding "
+                   "tracked files; give it one saying what it holds")
+        self.readme("fixtures/   the 4", "vectors/   the keys\nfixtures/   the 4")
+        out = self.passes()
+        self.assertIn("the repository layout opens a line with each of the 2 top-level "
+                      "directories holding tracked files;", out)
+
+    def test_a_format_the_layout_does_not_name(self):
+        self.put("schemas/revocation-v1.schema.json", "{}\n")
+        self.fails("README layout's `schemas/*.schema.json` line does not name "
+                   "revocation-v1, the format of schemas/revocation-v1.schema.json")
+
+    def test_a_layout_with_no_format_line(self):
+        self.readme("schemas/*.schema.json   the fixture-v1 format\n", "")
+        self.fails("README layout's `schemas/*.schema.json` line does not name fixture-v1, "
+                   "the format of schemas/fixture-v1.schema.json; the layout has no such "
+                   "line")
+
+    def test_a_test_module_with_no_layout_line(self):
+        self.put("scripts/test_more.py", "import unittest\n")
+        self.fails(f"README layout has no line of its own for scripts/test_more.py, a test "
+                   f"module {WORKFLOW_NAME} runs; give it one saying what it tests")
+
+    def test_a_readme_with_no_layout_block(self):
+        self.readme("## Repository layout\n", "## Layout\n")
+        self.fails("no `## Repository layout` section with a fenced block found in "
+                   "README.md or its pages")
+
+    # --- the toolchain minimums above the first command ----------------------------------
+
+    def test_a_minimum_the_readme_does_not_state_above_its_first_command(self):
+        self.readme(" and Python 3.9 or later.", ".")
+        self.fails(f"{ABOVE} does not state `Python 3.9 or later`, a toolchain minimum the "
+                   f"README text lists; a reader without that toolchain meets the command "
+                   f"first")
+
+    def test_the_minimums_stated_below_the_first_command(self):
+        needs = "It needs Go 1.22 or later and Python 3.9 or later.\n\n"
+        command = f"```\n{FIRST_COMMAND}\n```\n\n"
+        self.readme(needs + command, command + needs)
+        self.fails(*(f"{ABOVE} does not state `{minimum}`, a toolchain minimum the README "
+                     f"text lists; a reader without that toolchain meets the command first"
+                     for minimum in ("Go 1.22 or later", "Python 3.9 or later")))
+
+    def test_a_readme_md_with_no_fenced_block_has_no_first_command(self):
+        # The layout is no fenced block either, once README.md holds none.
+        self.put("README.md", README.replace("```\n", ""))
+        self.fails("no `## Repository layout` section with a fenced block found in "
+                   "README.md or its pages",
+                   f"README.md has no fenced block, so no first command; the {ABOVE} "
+                   f"cannot be held to the toolchain minimums")
+
+    def test_a_readme_that_lists_no_minimum(self):
+        self.edit(RUNNING, "- Go 1.22 or later\n- Python 3.9 or later\n", "")
+        self.fails(f"no toolchain minimum (`- Go 1.22 or later`) found in a list item of "
+                   f"the README or its pages; the {ABOVE} cannot be held to one")
+
+    # --- the pip install lines -----------------------------------------------------------
+
+    def test_a_pip_install_line_without_the_flag(self):
+        line = "python3 -m pip install -r requirements.txt"
+        self.edit(RUNNING, PIP_INSTALL, line)
+        self.fails(f"README {PIP_SITE} `{line}` {PIP_NOTICE}")
+        self.write_tree()
+        self.add("COSIGNERS.md", f"\n```\n{line}\n```\n")
+        self.fails(f"COSIGNERS.md {PIP_SITE} `{line}` {PIP_NOTICE}")
+
+    def test_a_readme_with_no_pip_install_line(self):
+        self.edit(RUNNING, PIP_INSTALL, "make install")
+        self.fails(f"no {PIP_SITE} found in a fenced block of the README or its pages; the "
+                   f"Python verifier's install line cannot be held to "
+                   f"--disable-pip-version-check")
+
+    # --- the name of the specification ---------------------------------------------------
+
+    def test_a_name_the_specification_does_not_use(self):
+        self.readme("the Agent Trust Exchange credential", "the Agent Trust Credential")
+        self.fails(f"README names `Agent Trust Credential`, a name {SPEC} does not use; it "
+                   f"calls the credential the ATX and uses Agent Trust Exchange")
+
+    def test_a_specification_that_uses_no_such_name(self):
+        self.put(SPEC, "# ATX core\n")
+        self.fails(f"{SPEC} uses no `Agent Trust <word>` name; refusing to pass the names "
+                   f"in the README text vacuously")
+
+    def test_a_missing_specification(self):
+        self.remove(SPEC)
+        self.fails(f"{SPEC} not found; the names the README text gives the credential "
+                   f"cannot be checked")
+
+    # --- a version or a date in README.md ------------------------------------------------
+
+    def test_a_version_or_a_date_in_readme_md(self):
+        line = README.count("\n") + 2
+        for sentence, found in (("Closed on 2026-06-15.", "2026-06-15"),
+                                ("Built with Go 1.22.12.", "1.22.12")):
+            self.put("README.md", README + f"\n{sentence}\n")
+            self.fails(f"README.md:{line} states {found!r}; move the passage to the page "
+                       f"README.md links for it, or to CHANGELOG.md, and keep the link")
+
+    def test_a_date_in_a_page_is_not_held(self):
+        self.add(VERSIONING, "\nClosed on 2026-06-15.\n")
+        self.passes()
+
+    # --- the paragraphs of README.md -----------------------------------------------------
+
+    def test_a_paragraph_of_readme_md_over_the_most_words(self):
+        line = README.count("\n") + 2
+        self.put("README.md", README + "\n" + words(70))
+        self.fails(f"README.md:{line} opens a paragraph of 70 words, more than 69; move "
+                   f"the sentences a first run does not need to the page README.md links "
+                   f"for them and keep the link, or split the paragraph where its subject "
+                   f"changes")
+        self.put("README.md", README + "\n" + words(69))
+        self.passes()
+
+    def test_two_paragraphs_over_sixty_words(self):
+        line = README.count("\n") + 2
+        self.put("README.md", README + "\n" + words(61) + "\n" + words(62))
+        self.fails(f"README.md holds 2 paragraphs of more than 60 words, more than 1: "
+                   f"README.md:{line} (61 words), README.md:{line + 3} (62 words)")
+
+    def test_a_long_paragraph_in_a_page_is_not_held(self):
+        self.add(VERSIONING, "\n" + words(90))
+        self.passes()
+
+    # --- main()'s verdict ------------------------------------------------------------------
+
+    def test_a_self_test_that_fails_fails_a_run_whose_counts_agree(self):
+        status, out, err = self.run_main(self_test=(2, 5, []))
+        self.assertEqual((status, out, err),
+                         (1, "", "self-test FAILED: 2 of 5 case(s) not caught by the check\n"))
+
+    def test_what_the_self_test_found_follows_the_checks_failures(self):
+        self.readme("4 / 4 PASS", "3 / 4 PASS")
+        status, out, err = self.run_main(self_test=(0, 7, ["a sentence the self-test found"]))
+        self.assertEqual(status, 1)
+        self.assertEqual(out, "self-test passed: the check fails on each of 7 altered "
+                              "count sites\n")
+        self.assertEqual(err, f"{HEADER}\n\n  - README table row 3 / 4 PASS is not a full "
+                              f"pass\n  - a sentence the self-test found\n")
+
+    def test_the_self_test_alone_does_not_run_the_check(self):
+        self.readme("4 / 4 PASS", "3 / 4 PASS")
+        self.assertEqual(self.run_main(argv=("--self-test",)),
+                         (0, "self-test passed: the check fails on each of 0 altered "
+                             "count sites\n", ""))
+        self.assertEqual(self.run_main(self_test=(1, 4, []), argv=("--self-test",)),
+                         (1, "", "self-test FAILED: 1 of 4 case(s) not caught by the check\n"))
+
+    # --- every check has a case ------------------------------------------------------------
+
+    def test_each_check_has_a_case_that_fails_once_the_check_reports_nothing(self):
+        # A case named in CASES lists a failure of its check, so it must go
+        # red when main() runs with that check's call replaced by one that
+        # reports nothing; a check the script gains has no entry and fails
+        # the first assertion until a case is written for it.
+        checks = self.script.CHECKS
+        self.assertEqual([entry.name for entry in checks], list(CASES))
+        for index, entry in enumerate(checks):
+            silent = (checks[:index] + (entry._replace(run=lambda tree: []),)
+                      + checks[index + 1:])
+            self.write_tree()
+            with mock.patch.object(self.script, "CHECKS", silent):
+                try:
+                    getattr(self, CASES[entry.name])()
+                except AssertionError:
+                    continue
+            self.fail(f"{CASES[entry.name]} passes without the {entry.name} check")
 
 
 class TheLayout(unittest.TestCase):

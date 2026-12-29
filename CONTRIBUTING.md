@@ -159,12 +159,11 @@ scripts/test_capture_go_verifier.py
                                  temporary directory
 scripts/test_check_readme_counts.py
                                  CI gate: check_readme_counts.py's exit status
-                                 and what it prints where the README and
-                                 COSIGNERS.md state the counts and tags of the
-                                 tree (0) and for each count or tag sentence
-                                 that does not match (1), each case on a tree
-                                 and git repository built in a temporary
-                                 directory
+                                 and what it prints where the README and the
+                                 files it describes match the tree (0) and for
+                                 what each of its checks reports (1), each case
+                                 on a tree and git repository built in a
+                                 temporary directory
 scripts/test_check_wall.py       CI gate: check_wall.py's cases, each on a git
                                  repository built in a temporary directory; the
                                  wall-v1 schema against the members and forms

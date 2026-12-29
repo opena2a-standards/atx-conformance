@@ -236,15 +236,17 @@ and stability" says they should not.
   `-h`, `--help` and unknown-argument handling, and nothing held its exit
   status and its lines on a tree other than this one. Each case runs
   `main()` of a copy of the script on a tree built in a temporary
-  directory: a small `README.md`, `COSIGNERS.md` and `CHANGELOG.md`, a
-  fixture folder, a JCS vector, a generator source and a git repository the
-  tag cases tag. Counts that agree exit 0 with the line that says so. A
+  directory: a small `README.md` and the pages read with it, `COSIGNERS.md`,
+  `CHANGELOG.md`, a fixture folder, a JCS vector, a key vector, a workflow,
+  a `go.mod`, the sources and descriptions the script reads beside them,
+  and a git repository of two commits that the tag cases tag. Counts that
+  agree exit 0 with the line that says so. A
   pass, fail or fixture count the folder does not hold, an implementations
   row that is short or not a full pass, a layout or sibling-row count that
   is wrong or left out, a fixture-table row that is missing, repeated or
   for no fixture, a fixture or vector added or removed under a README that
-  stays, a fixture that is not JSON, and a `COSIGNERS.md` that is wrong or
-  gone each exit 1 with the failure as its line reads. So does a count of
+  stays, and a `COSIGNERS.md` that is wrong or gone each exit 1 with the
+  failure as its line reads. So does a count of
   the kit section that the fixtures do not hold, a count under its install
   line that `fixtures/` or the tree of the pinned commit does not hold, a
   Scope count of the fixtures that reach signature verification or of the
@@ -255,14 +257,32 @@ and stability" says they should not.
   a link that sends readers to a closed issue or leaves out the open
   tracker. So does a sentence on the repository's tags that the tags of the
   temporary repository do not bear out, and a tree with no repository is
-  not held to it. The cases run
-  the script's reading of the tree, `main()`'s verdict, and the checks the
-  script names `count`, `signature coverage`, `release tag`, `Ed25519-only
-  count`, `kit fixture count` and `kit install-line fixture counts`. The
-  self-test, which needs the published README, and the script's other
-  checks, which hold claims the small README does not make (among them the
-  dependency lists, the CI triggers and the repository layout), are set
-  aside and have no case in the module. No case reads this
+  not held to it. Every case runs every entry of the script's `CHECKS`,
+  and each entry has cases that hold the exit status and the line of what
+  it reports: a threshold row no fixture declares, a behavioralProfile note
+  the fixtures do not bear out, a trigger sentence or a workflow that
+  differs from the other, a key source, version label or Go requirement a
+  site leaves out or misstates, a first commit of `@<commit>` the history
+  does not bear out, an `@latest` command under a directory that held a
+  `go.mod`, a first command, a difference by Go release or a running total
+  `CHANGELOG.md` states, a source comment on a commit with no tag, a
+  zero-dependency Python verifier, an RFC 8785 reference implementation, a
+  TBS number that is no integer, a future field called signed, a gate said
+  to run no outside code, a verifier leg a description leaves out, a script
+  called a CI gate that no step runs, a directory, format or test module
+  the layout leaves out, a toolchain minimum below the first command, a
+  `pip install` line without its flag, a name the specification does not
+  use, a version or date in `README.md` and a paragraph of it that is too
+  long, and each file those checks read that is missing. One case holds the
+  script's list of checks to the module's list of a case for each, and runs
+  each of those cases with its check reporting nothing, where the case must
+  fail; a check the script gains fails that case until it has one. A
+  fixture that is not JSON is named by `load_fixtures()`, and `main()` then
+  ends on a `JSONDecodeError` the behavioralProfile check does not catch,
+  with no list of failures; the case holds that, and the exit status 1 of a
+  run of the script. The self-test, which alters the sites of the published
+  README, is replaced in each case by one that runs nothing, and three
+  cases hold what `main()` makes of its result. No case reads this
   repository's README, fixtures or tags, writes outside its temporary
   directory or reads the network. The repository layout in
   `CONTRIBUTING.md` gains the module's line, which the module's last case
