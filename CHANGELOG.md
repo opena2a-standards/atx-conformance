@@ -198,6 +198,37 @@ and stability" says they should not.
   directories and read no network. The repository layout in
   `CONTRIBUTING.md` gains the module's line, which the module's last case
   reads. No fixture, script or workflow file changes.
+- `scripts/test_capture_go_verifier.py` holds
+  `scripts/capture_go_verifier.py` to what a run of it writes and tells a
+  contributor. The script had no test module of its own: its `--self-test`
+  alters copies of the published `README.md` and capture, and
+  `scripts/test_script_options.py` holds its `-h`, `--help` and
+  unknown-argument handling, and nothing held a run on any other output.
+  Each case builds a git repository in a temporary directory, with a
+  `README.md`, a `go.mod` and the files the command reads, all written by
+  the case. No case runs the Go verifier: a stub stands in for the function
+  that runs the command, or the `README.md` names a shell script of that
+  tree and a `go` the case writes answers `go env`. The capture is the
+  command's standard output byte for byte, and the sidecar gives the
+  command, what it ran as, the input paths and their tree ids, the count of
+  standard error lines, the summary line and the capture's hash, byte count
+  and line count. A command that exits non-zero, does not start, prints no
+  summary line last or prints bytes that are not UTF-8 exits 1 with the
+  line that says why, and an earlier capture stays as it was; so does a
+  tree whose Go release or tree ids cannot be read. A change to an input
+  not yet committed is listed in the sidecar and named on the last line.
+  The check passes on what a run wrote, and fails with one named line for a
+  changed, shortened or missing capture, a missing or malformed sidecar,
+  each member it compares, an input changed after the capture, and an
+  excerpt that is not runs of the capture's lines in order. `--check` exits
+  with a red self-test's status before it reads the tree, runs no command,
+  and writes nothing. The cases read no file of `docs/captures/` and not
+  this repository's `README.md`, write nothing outside their temporary
+  directories, and read no network. The repository layout in
+  `CONTRIBUTING.md` gains the module's line, which
+  `scripts/check_readme_counts.py` requires of each test module the
+  workflow's Python unit tests step runs; the module's last case reads that
+  line and fails without it. No fixture, script or workflow file changes.
 
 ### Changed
 
