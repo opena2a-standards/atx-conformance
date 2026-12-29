@@ -317,6 +317,48 @@ and stability" says they should not.
   passes. No fixture or script changes, and nothing in a verifier but that
   comment.
 
+### Fixed
+
+- `atx-export` reads a credential's `trustScore` from the number as the
+  credential writes it, digit for digit, to the value the Go reference
+  verifier reads for the same bytes, whatever Go release builds the command
+  (part of #402). It read the member with `encoding/json`'s float64 decode,
+  which does not read every number of more than 800 digits to the value
+  written, and which numbers it misreads depends on the Go release. The
+  `trustScore` of `fixtures/v1_1-trust-score-long-literal-hybrid.json` is
+  87.5 plus 10^-901, written with 903 digits. Built with go1.22.12, the
+  release `go.mod` names, and with go1.23.12, go1.24.13, go1.25.6 and
+  go1.26.3, the command read it as 8.75e-102: the bytes it checks the
+  native signatures over held `0.000000` where the signed bytes hold
+  `87.500000`, and neither of the fixture's two native signatures verified
+  over them. Built with go1.27.4 it read that number as 87.5, and read the
+  largest float64, written as 309 digits, 1000 zeros and `e-1000`, as about
+  1.8e-201.
+
+  What a person who exports a credential sees does not change. For a
+  `trustScore` written this long, `atx-export --form vc` exited 3 and said
+  the credential cannot hold the number as written, with the form RFC 8785
+  writes it in, and it still does: that refusal comes before a native
+  signature is read, and a number written in RFC 8785's form is short
+  enough that every Go release reads it to its value. A number outside the
+  IEEE 754 double range still exits 1 with the same message, and so does a
+  `trustScore` that is not a number. What changes is the value inside the
+  command, which its tests read: built with Go 1.22,
+  `TestNativeSignaturesVerifyOverNativeBytes` failed with `native signature
+  0 (Ed25519) does not verify` and `native signature 1 (ML-DSA-65) does not
+  verify` for that fixture, and it passes now.
+
+  `cmd/atx-export/trustscore_test.go` holds the reading: the fixture's two
+  native signatures verify over the bytes of the v1.1 hybrid baseline, and
+  each literal of a table (short, 903 digits, with an exponent, just inside
+  and just outside the float64 range, the last two written long as well) is
+  read to the float64 the reference verifier reads, shown by that verifier
+  verifying a signature made over the command's bytes, or is refused where
+  the verifier refuses it. `scripts/test_atx_export_trust_score.py` runs
+  those tests with the `go` command on the PATH, so the repository's unit
+  tests fail without the change; `CONTRIBUTING.md` gains its line. No
+  fixture, schema, verifier or workflow file changes.
+
 ## v0.1.0
 
 ### Added
