@@ -234,9 +234,10 @@ and stability" says they should not.
   The script had no test module of its own: its self-test alters the sites
   of the published README, and `scripts/test_script_options.py` holds its
   `-h`, `--help` and unknown-argument handling, and nothing held its exit
-  status and its lines on a tree other than this one. Each case runs
-  `main()` of a copy of the script on a tree built in a temporary
-  directory: a small `README.md` and the pages read with it, `COSIGNERS.md`,
+  status and its lines on a tree other than this one. Each case of the
+  module's class `Counts` calls `main()` of a copy of the script on a tree
+  built in a temporary directory, and a case that ends without a call fails.
+  The tree is a small `README.md` and the pages read with it, `COSIGNERS.md`,
   `CHANGELOG.md`, a fixture folder, a JCS vector, a key vector, a workflow,
   a `go.mod`, the sources and descriptions the script reads beside them,
   and a git repository of two commits that the tag cases tag. Counts that
@@ -257,10 +258,10 @@ and stability" says they should not.
   a link that sends readers to a closed issue or leaves out the open
   tracker. So does a sentence on the repository's tags that the tags of the
   temporary repository do not bear out, and a tree with no repository is
-  not held to it. Every case runs every entry of the script's `CHECKS`,
-  and each entry has cases that hold the exit status and the line of what
-  it reports: a threshold row no fixture declares, a behavioralProfile note
-  the fixtures do not bear out, a trigger sentence or a workflow that
+  not held to it. Unless it is given `--self-test`, `main()` runs each check
+  the script lists, and the cases hold the exit status and the line of what
+  the checks report: a threshold row no fixture declares, a
+  behavioralProfile note the fixtures do not bear out, a trigger sentence or a workflow that
   differs from the other, a key source, version label or Go requirement a
   site leaves out or misstates, a first commit of `@<commit>` the history
   does not bear out, an `@latest` command under a directory that held a
@@ -273,20 +274,31 @@ and stability" says they should not.
   the layout leaves out, a toolchain minimum below the first command, a
   `pip install` line without its flag, a name the specification does not
   use, a version or date in `README.md` and a paragraph of it that is too
-  long, and each file those checks read that is missing. One case holds the
-  script's list of checks to the module's list of a case for each, and runs
-  each of those cases with its check reporting nothing, where the case must
-  fail; a check the script gains fails that case until it has one. A
-  fixture that is not JSON is named by `load_fixtures()`, and `main()` then
-  ends on a `JSONDecodeError` the behavioralProfile check does not catch,
-  with no list of failures; the case holds that, and the exit status 1 of a
-  run of the script. The self-test, which alters the sites of the published
-  README, is replaced in each case by one that runs nothing, and three
-  cases hold what `main()` makes of its result. No case reads this
-  repository's README, fixtures or tags, writes outside its temporary
-  directory or reads the network. The repository layout in
-  `CONTRIBUTING.md` gains the module's line, which the module's last case
-  reads. No fixture, script or workflow file changes.
+  long, and a file those checks read that is missing. The order in which a
+  run lists its failures is not held. The module names,
+  for a check of the script, one case that lists a failure of it, and one
+  case runs each of those with its check reporting nothing, where it must
+  fail. The script's list of checks is not held to the module's: a check
+  with no case named for it that reports nothing on the tree, a check under
+  another name and the checks in another order fail no case, and one case
+  runs the script's list so changed to show it. A fixture that is not JSON never has `main()` say the counts
+  match: as the script stands, the call ends on a `JSONDecodeError` one of
+  its checks does not catch, with no list of failures, and the case passes
+  on that or on an exit status 1 with the fixture named. The self-test
+  alters the sites of the published README and builds git repositories of
+  its own in the system's temporary directory. The module replaces it in the
+  copy, before any case, by one that runs nothing; no case runs the copy as
+  a program, and a case that gives `subprocess.run` a program other than git
+  fails. Three
+  cases hold what `main()` makes of the self-test's result, one of them
+  under `--self-test`, where `main()` returns before it runs a check. The
+  cases of `Counts` read none of this repository's README, fixtures or tags
+  and none reaches the network; the files they write and the repository git
+  keeps are in that temporary directory. The repository layout in
+  `CONTRIBUTING.md` gains the module's line. The module's last case, of its
+  class `TheLayout`, calls no `main()`: it reads that line from this
+  repository's `CONTRIBUTING.md` and fails without it. No fixture, script
+  or workflow file changes.
 
 ### Changed
 

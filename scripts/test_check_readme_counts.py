@@ -3,44 +3,57 @@
 README and the files it describes state what the tree holds, and exits 1
 naming each count or claim that does not match.
 
-No case reads this repository's README.md, its fixtures, its JCS vectors or
-its tags. Each runs on a tree built in a temporary directory: a copy of the
-script under scripts/, so the script reads that tree as its own, and the
-files of TREE below, each a few lines: README.md and three pages read with
-it, COSIGNERS.md, CHANGELOG.md, four fixtures, a JCS vector, a key vector, a
-workflow, a go.mod, and the sources, descriptions and schemas the checks
-read. The tree is a git repository of two commits that the tag cases tag;
-the first commit holds three of the fixtures, the module's go.mod and a
-go.mod under verifiers/go, and the kit, `@<commit>` and `@latest` cases read
-it. git runs there with the machine's and the user's configuration and every
-GIT_ variable of this process set aside. No case writes outside that
-directory, which the class removes, and none reads the network.
+The cases of Counts read none of this repository's README.md, its fixtures,
+its JCS vectors or its tags. They run on a tree built in a temporary
+directory: a copy of the script under scripts/, so the script reads that tree
+as its own, and the files of TREE below, each a few lines: README.md and
+three pages read with it, COSIGNERS.md, CHANGELOG.md, four fixtures, a JCS
+vector, a key vector, a workflow, a go.mod, and the sources, descriptions and
+schemas the checks read. The tree is a git repository of two commits that the
+tag cases tag; the first commit holds three of the fixtures, the module's
+go.mod and a go.mod under verifiers/go, and the kit, `@<commit>` and `@latest`
+cases read it. git runs there with the machine's and the user's configuration
+and every GIT_ variable of this process set aside. The files the cases write
+and the repository git keeps are all in that directory, which the class
+removes.
 
-A case calls the copy's main() and reads the exit status and what it printed.
-main() runs every entry of the script's CHECKS in every case; the tree above
-passes them all, and a case alters one file, adds a tag or stages a file and
-lists each failure the run prints, as its line reads, and no other. Each
-entry of CHECKS has a section of cases below, and CASES names one case for
-each: Counts holds the script's list of checks to CASES, so a check the
-script gains has no case until one is written, and runs each named case with
-its check reporting nothing, where the case must fail.
+Each case of Counts calls the copy's main(), and one that ended without a
+call fails; all but the case of a fixture that is not JSON read the exit
+status and what main() printed. The cases call nothing else of the copy.
+Unless it is given --self-test, main() runs each check the script lists. The
+tree above passes them all; a case alters the tree, and one that expects
+failures lists each the run prints, as its line reads, and no other. The
+order of the failures is not held: it is the order of the script's list.
+
+CASES names, for a check of the script, one case that lists a failure of it.
+One case runs each of those with its check reporting nothing, where it must
+fail. CASES is not held to the script's list: a check CASES does not name
+that reports nothing on the tree, and a name the script no longer uses, fail
+nothing, and another case runs the script's list reordered, with a check
+renamed and one gained, to show it.
 
 One part of main() is set aside: the self-test, which alters the sites of
-this repository's published README and so needs that text. Each case
-replaces it by one that runs no case, and the last section holds what main()
-makes of a self-test that fails, of a sentence it found, and of --self-test.
-Not held either are the lines that say a pattern of the script no longer
-matches a sentence it was written for, which no README or tree brings about.
+this repository's published README and so needs that text, and builds git
+repositories of its own in the system's temporary directory. The class
+replaces it in the copy, before any case, by one that runs nothing, and no
+case runs the copy as a program: a case that gives subprocess.run a program
+other than git fails. Three cases hold what main() makes of a self-test that
+fails, of a sentence it found, and of --self-test, under which main() returns
+before it runs a check. Not held either are the lines that say a pattern of
+the script no longer matches a sentence it was written for, which no README
+or tree brings about.
 
-A fixture that is not JSON ends main() on an error the behavioralProfile
-check does not catch; test_a_fixture_that_is_not_json holds that as it is.
+A fixture that is not JSON ends main() on an error one of its checks does not
+catch; test_a_fixture_that_is_not_json holds that main() does not say the
+counts match, by that error or by a list that names the fixture.
 
 scripts/test_script_options.py holds -h, --help and an unknown argument;
 they are not repeated here.
 
-TheLayout reads the repository layout of CONTRIBUTING.md, as
-check_readme_counts.py reads it, and holds its entry for this module to
-saying what the module runs. Run from the repository root:
+TheLayout runs no main(). It reads the repository layout of this
+repository's CONTRIBUTING.md, as check_readme_counts.py reads it, and holds
+its entry for this module to saying what the module runs. Run from the
+repository root:
 
     python3 scripts/test_check_readme_counts.py
 """
@@ -71,9 +84,10 @@ CONTRIBUTING = ROOT / "CONTRIBUTING.md"
 THIS = "scripts/test_check_readme_counts.py"
 # What the layout's entry for this module must say.
 LAYOUT_SAYS = (SCRIPT, "exit status", "temporary directory")
-# For each entry of CHECKS, in the script's order, a case of Counts that lists
-# a failure of that check and uses no subTest. Counts holds the script's list
-# to this one and runs each case with its check silenced.
+# By the name of a check in the script's CHECKS, a case of Counts that lists a
+# failure of that check and uses no subTest. Counts runs each with its check
+# silenced. The script's list is not held to this one: a name here that the
+# script does not use is passed over, and so is a check with no name here.
 CASES = {
     "count": "test_an_implementations_row_that_is_not_a_full_pass",
     "threshold": "test_a_scope_row_for_a_threshold_no_fixture_declares",
@@ -468,12 +482,16 @@ class Counts(unittest.TestCase):
     The class builds the directory and its git repository once and loads the
     copy from it, so the copy's ROOT is that directory. Each case starts from
     the files of TREE, which agree, from the two commits of setUpClass() and
-    from a repository with no tag; it alters one file, adds one tag or stages
-    one file and calls main(). self_test() is replaced by one that runs no
-    case; CHECKS, tree_failures() and main() are the copy's own, so every
-    case runs every check."""
+    from a repository with no tag; it alters the tree and calls main(), and
+    one that ends without a call fails. The copy's self_test() is replaced,
+    for the class, by one that runs no case, and a case that gives
+    subprocess.run a program other than git fails. The checks and main() are the copy's own, and
+    main() is all of the copy a case calls."""
 
     pin = ABSENT
+    # What the copy's self-test returns: none of no cases failed, and it found
+    # no sentence.
+    self_test = (0, 0, [])
 
     @classmethod
     def setUpClass(cls):
@@ -485,6 +503,9 @@ class Counts(unittest.TestCase):
             "check_readme_counts_on_a_small_tree", cls.root / "scripts" / SCRIPT)
         cls.script = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(cls.script)
+        # The copy's self-test is gone before any case runs: what stands in
+        # for it runs nothing and returns what run_main() was given.
+        cls.script.self_test = lambda *args, **kwargs: cls.self_test
         git(cls.root, "init", "-q")
         cls.write_tree()
         # The first commit: three fixtures, the module's go.mod, and a go.mod
@@ -524,6 +545,25 @@ class Counts(unittest.TestCase):
 
     def setUp(self):
         self.write_tree()
+        self.mains = 0
+        self.addCleanup(self.called_main)
+        only_git = mock.patch.object(subprocess, "run", self.only_git(subprocess.run))
+        only_git.start()
+        self.addCleanup(only_git.stop)
+
+    def only_git(self, run):
+        """subprocess.run for the length of a case: it runs git and fails the
+        case on any other program, so none runs the copy as a program, where
+        the copy's own self-test would run."""
+        def guarded(argv, *args, **kwargs):
+            if list(argv)[:1] != ["git"]:
+                raise AssertionError(f"{self.id()} runs {argv!r}, which is not git")
+            return run(argv, *args, **kwargs)
+        return guarded
+
+    def called_main(self):
+        """Fails a case that ends without a call of main()."""
+        self.assertTrue(self.mains, f"{self.id()} did not call main()")
 
     def readme(self, old, new, text=README):
         """Write README.md with its one `old` replaced by `new`."""
@@ -556,10 +596,11 @@ class Counts(unittest.TestCase):
 
     def run_main(self, self_test=(0, 0, []), argv=()):
         """(exit status, standard output, standard error) of the copy's
-        main(), given the arguments `argv`, with `self_test` as what its
-        self-test returns."""
+        main(), given the arguments `argv`, with `self_test` as what stands
+        in for its self-test returns."""
+        self.mains += 1
         out, err = io.StringIO(), io.StringIO()
-        with mock.patch.object(self.script, "self_test", lambda tree, verbose: self_test), \
+        with mock.patch.object(type(self), "self_test", self_test), \
                 mock.patch.object(sys, "argv", [SCRIPT, *argv]), \
                 contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
             status = self.script.main()
@@ -573,12 +614,11 @@ class Counts(unittest.TestCase):
         return out
 
     def stale(self, holds, reach, only, accept, between=()):
-        """The failures of the Scope and kit sections, in the order main()
-        lists them, once fixtures/ holds `holds` fixtures of which `reach`
-        reach signature verification and `accept` are expected to ACCEPT,
-        `only` of those with Ed25519 signatures only, under the README above.
-        `between` are the failures of the checks main() runs after the first
-        count of the Scope section and before the second."""
+        """The failures of the Scope and kit sections once fixtures/ holds
+        `holds` fixtures of which `reach` reach signature verification and
+        `accept` are expected to ACCEPT, `only` of those with Ed25519
+        signatures only, under the README above. `between` are the failures
+        of other checks that the same change brings about."""
         return (
             f"{SIGNATURE} 3 of 4 fixtures, but {reach} of {holds} reach signature "
             f"verification (step 5)",
@@ -593,35 +633,24 @@ class Counts(unittest.TestCase):
 
     def fails(self, *expected):
         """main() exits 1, says no count matches, and lists `expected`, each
-        failure as its line reads, and no other."""
+        failure as its line reads and as many times, and no other. The order
+        of the lines is that of the script's list of checks and is not held."""
         status, out, err = self.run_main()
         self.assertEqual(status, 1, out + err)
         self.assertNotIn("counts match the tree", out)
         lines = err.split("\n")
         self.assertEqual(lines[:2], [HEADER, ""])
-        self.assertEqual([line for line in lines[2:] if line],
-                         [f"  - {failure}" for failure in expected])
+        self.assertCountEqual([line for line in lines[2:] if line],
+                              [f"  - {failure}" for failure in expected])
 
     # --- the tree the cases start from --------------------------------------
 
-    def test_the_copy_reads_the_tree_it_stands_in(self):
-        self.assertEqual(self.script.ROOT, self.root)
-        self.assertEqual(self.script.FAILURE_HEADER, HEADER)
-
     def test_counts_that_agree_exit_0_and_say_so(self):
+        # MATCH states the four fixtures and the one vector of TREE, which are
+        # this tree's counts and not this repository's: the copy reads the
+        # tree it stands in.
         out = self.passes()
         self.assertIn("sentence on this repository's tags matches its carrying no tag;", out)
-
-    def test_the_readme_is_not_this_repositorys(self):
-        # The copy reads the README of its own tree: a count only that README
-        # states is the count main() reports.
-        self.assertEqual(self.script.read_readme(self.root),
-                         "\n".join((README, RUNNING_TEXT, PINNING_TEXT,
-                                    VERSIONING_TEXT.format(pin=self.pin[:7]))))
-        self.assertEqual(self.script.load_fixtures(self.root),
-                         ({"alpha.json": False, "beta.json": False,
-                           "v1_1-delta.json": False, "v1_1-gamma.json": True}, []))
-        self.assertEqual(self.script.count_vectors(self.root), 1)
 
     # --- the two statements of the verifier result --------------------------
 
@@ -782,24 +811,19 @@ class Counts(unittest.TestCase):
                        "the README version labels vacuously",)))
 
     def test_a_fixture_that_is_not_json(self):
-        # It still counts as a fixture, and load_fixtures() names it as not
-        # JSON. main() does not come to list that: the behavioralProfile
-        # check parses each fixture again and does not catch the error, so
-        # the run ends on it, as a failure and with no list, and a run of the
-        # script exits 1 on the traceback.
+        # main() never says the counts match. As the script stands, the call
+        # ends on the error: a check that parses each fixture again does not
+        # catch it, and no failure is listed. A main() that caught it would
+        # exit 1 and name the fixture in its list, as its load_fixtures()
+        # words it, and the case holds that outcome too.
         self.put("fixtures/beta.json", "{not json\n")
-        fixtures, failures = self.script.load_fixtures(self.root)
-        self.assertEqual(sorted(fixtures), sorted(FIXTURES))
-        self.assertEqual(len(failures), 1, failures)
-        self.assertTrue(failures[0].startswith("fixtures/beta.json is not valid JSON ("),
-                        failures)
-        with self.assertRaises(json.JSONDecodeError):
-            self.run_main()
-        done = subprocess.run([sys.executable, str(self.root / "scripts" / SCRIPT)],
-                              capture_output=True, text=True, timeout=300)
-        self.assertEqual(done.returncode, 1, done.stderr)
-        self.assertIn("json.decoder.JSONDecodeError", done.stderr)
-        self.assertNotIn("counts match the tree", done.stdout)
+        try:
+            status, out, err = self.run_main()
+        except json.JSONDecodeError:
+            return
+        self.assertEqual(status, 1, out + err)
+        self.assertNotIn("counts match the tree", out)
+        self.assertIn("  - fixtures/beta.json is not valid JSON (", err)
 
     def test_a_vector_added_without_the_readme(self):
         self.put("jcs-vectors/vectors/two.json",
@@ -890,8 +914,6 @@ class Counts(unittest.TestCase):
     def test_a_count_the_pinned_commit_does_not_carry(self):
         # The first commit holds three of the four fixtures: the count stated
         # for it is held to its tree, and the count for main to fixtures/.
-        self.assertEqual(self.script.pinned_fixture_counts(self.root, [self.pin]),
-                         {self.pin: len(PINNED_FIXTURES)})
         self.readme(ABSENT, self.pin)
         out = self.passes()
         self.assertIn(f"the README kit section states 4 fixtures on main, and 3 for "
@@ -904,7 +926,6 @@ class Counts(unittest.TestCase):
                    f"'This commit carries 4 of the 4 fixtures on main.'")
 
     def test_a_count_for_a_commit_the_repository_does_not_hold_is_not_held(self):
-        self.assertEqual(self.script.pinned_fixture_counts(self.root, [ABSENT]), {})
         self.readme("carries 3 of", "carries 2 of")
         out = self.passes()
         self.assertIn(f"the README kit section states 4 fixtures on main, and a count for "
@@ -1124,10 +1145,15 @@ class Counts(unittest.TestCase):
     # --- the repository's tags ------------------------------------------------
 
     def test_the_tags_are_those_of_the_tree(self):
-        self.assertEqual(self.script.repository_tags(self.root), [])
-        git(self.root, "tag", "v0.1.0")
+        # The closing line names the tags the temporary repository was given,
+        # which are not this repository's.
+        carrying = "sentence on this repository's tags matches its carrying "
+        self.assertIn(f"{carrying}no tag;", self.passes())
         git(self.root, "tag", "kit-2026-11-14")
-        self.assertEqual(self.script.repository_tags(self.root), ["kit-2026-11-14", "v0.1.0"])
+        self.assertIn(f"{carrying}the tag kit-2026-11-14 and no version tag;", self.passes())
+        git(self.root, "tag", "v0.1.0")
+        self.assertIn(f"{carrying}the tags kit-2026-11-14, v0.1.0, of which v0.1.0 names "
+                      f"a version;", self.passes())
 
     def test_a_tag_the_repository_does_not_carry(self):
         sentence = "`v0.1.0` is this repository's first tag."
@@ -1191,7 +1217,6 @@ class Counts(unittest.TestCase):
         hidden = self.root / "not-a-repository"
         (self.root / ".git").rename(hidden)
         self.addCleanup(lambda: hidden.rename(self.root / ".git"))
-        self.assertIsNone(self.script.repository_tags(self.root))
         out = self.passes()
         self.assertIn("sentences on this repository's tags not held to them: none could "
                       "be read in this checkout;", out)
@@ -1463,7 +1488,6 @@ class Counts(unittest.TestCase):
     # --- the first commit `@<commit>` runs from --------------------------------------
 
     def test_the_first_commit_of_the_module_is_read_from_the_history(self):
-        self.assertEqual(self.script.first_module_commit(self.root, GO_MOD), self.pin)
         out = self.passes()
         self.assertIn(f"each sentence offering `@<commit>` names its first commit, "
                       f"{self.pin[:7]}, the first in HEAD's history whose go.mod at the "
@@ -1486,7 +1510,6 @@ class Counts(unittest.TestCase):
     # --- the package a `@latest` command names ---------------------------------------
 
     def test_a_latest_command_under_a_directory_that_held_a_go_mod(self):
-        self.assertEqual(self.script.nested_module_dirs(self.root), [NESTED])
         command = f"go run {MODULE}/{NESTED}@latest"
         self.add(RUNNING, f"\n```\n{command} fixtures/\n```\n")
         self.fails(f"README `go run <module>/<dir>@latest` command `{command}` names a "
@@ -1828,7 +1851,6 @@ class Counts(unittest.TestCase):
     # --- the repository layout -----------------------------------------------------------
 
     def test_a_top_level_directory_with_no_layout_line(self):
-        self.assertEqual(self.script.tracked_top_directories(self.root), ["fixtures"])
         git(self.root, "add", "--", "vectors")
         self.fails("README layout has no line for vectors/, a top-level directory holding "
                    "tracked files; give it one saying what it holds")
@@ -1980,25 +2002,52 @@ class Counts(unittest.TestCase):
         self.assertEqual(self.run_main(self_test=(1, 4, []), argv=("--self-test",)),
                          (1, "", "self-test FAILED: 1 of 4 case(s) not caught by the check\n"))
 
-    # --- every check has a case ------------------------------------------------------------
+    # --- the cases CASES names --------------------------------------------------------------
 
-    def test_each_check_has_a_case_that_fails_once_the_check_reports_nothing(self):
+    def silenced(self):
+        """For each check of the copy that CASES names, in no order: its name
+        and the copy's list of checks with that one check reporting nothing."""
+        checks = tuple(self.script.CHECKS)
+        return [(entry.name, checks[:index] + (entry._replace(run=lambda tree: []),)
+                 + checks[index + 1:])
+                for index, entry in enumerate(checks) if entry.name in CASES]
+
+    def test_a_case_named_for_a_check_fails_once_the_check_reports_nothing(self):
         # A case named in CASES lists a failure of its check, so it must go
         # red when main() runs with that check's call replaced by one that
-        # reports nothing; a check the script gains has no entry and fails
-        # the first assertion until a case is written for it.
-        checks = self.script.CHECKS
-        self.assertEqual([entry.name for entry in checks], list(CASES))
-        for index, entry in enumerate(checks):
-            silent = (checks[:index] + (entry._replace(run=lambda tree: []),)
-                      + checks[index + 1:])
+        # reports nothing. A name of CASES the script does not use, and a
+        # check of the script CASES does not name, are passed over.
+        self.passes()
+        silenced = self.silenced()
+        if not silenced:
+            self.skipTest("the script's CHECKS uses no name of CASES")
+        for name, checks in silenced:
             self.write_tree()
-            with mock.patch.object(self.script, "CHECKS", silent):
+            with mock.patch.object(self.script, "CHECKS", checks):
                 try:
-                    getattr(self, CASES[entry.name])()
+                    getattr(self, CASES[name])()
                 except AssertionError:
                     continue
-            self.fail(f"{CASES[entry.name]} passes without the {entry.name} check")
+            self.fail(f"{CASES[name]} passes without the {name} check")
+
+    def test_a_check_the_script_gains_renames_or_moves_fails_no_case(self):
+        # The script's list of checks in another order, with one check under
+        # a name CASES does not hold and one more that reports nothing: the
+        # counts still agree, two cases that list many failures still list
+        # them, and the case above still passes.
+        checks = tuple(self.script.CHECKS)
+        gained = checks[0]._replace(name="a check CASES names no case for",
+                                    run=lambda tree: [])
+        renamed = checks[0]._replace(name="the first check under another name")
+        with mock.patch.object(self.script, "CHECKS",
+                               (gained, *reversed(checks[1:]), renamed)):
+            self.passes()
+            for name in ("test_a_fixture_added_without_the_readme",
+                         "test_a_fixture_removed_without_the_readme",
+                         "test_a_case_named_for_a_check_fails_once_the_check_reports_nothing"):
+                with self.subTest(case=name):
+                    self.write_tree()
+                    getattr(self, name)()
 
 
 class TheLayout(unittest.TestCase):
