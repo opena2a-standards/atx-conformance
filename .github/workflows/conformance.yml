@@ -62,6 +62,18 @@ jobs:
           go test -count=1 -v ./... 2>&1 | tee go-test.log
           ! grep -q -- '--- SKIP' go-test.log
 
+      - name: Go tests of every package of the root module
+        shell: bash
+        run: |
+          set -euo pipefail
+          go test -count=1 -v ./... 2>&1 | tee go-test-module.log
+          # The tests that may skip here, by full name, separated by |. Any
+          # other skip fails the step, one for a missing tool included.
+          # TestOfflineCommandsCannotConnect (tour): it tests the macOS sandbox
+          #   that blocks the network, which a Linux runner does not have.
+          may_skip='TestOfflineCommandsCannotConnect'
+          ! grep -- '--- SKIP' go-test-module.log | grep -vE -- "--- SKIP: ($may_skip) \("
+
       - name: Python verifier over fixtures
         working-directory: verifiers/python
         run: python3 verify.py ../../fixtures
