@@ -229,6 +229,31 @@ and stability" says they should not.
   `scripts/check_readme_counts.py` requires of each test module the
   workflow's Python unit tests step runs; the module's last case reads that
   line and fails without it. No fixture, script or workflow file changes.
+- `scripts/test_check_readme_counts.py` holds
+  `scripts/check_readme_counts.py` to what a run of it tells a contributor.
+  The script had no test module of its own: its self-test alters the sites
+  of the published README, and `scripts/test_script_options.py` holds its
+  `-h`, `--help` and unknown-argument handling, and nothing held its exit
+  status and its lines on a tree other than this one. Each case runs
+  `main()` of a copy of the script on a tree built in a temporary
+  directory: a small `README.md`, `COSIGNERS.md` and `CHANGELOG.md`, a
+  fixture folder, a JCS vector, a generator source and a git repository the
+  tag cases tag. Counts that agree exit 0 with the line that says so. A
+  pass, fail or fixture count the folder does not hold, an implementations
+  row that is short or not a full pass, a layout or sibling-row count that
+  is wrong or left out, a fixture-table row that is missing, repeated or
+  for no fixture, a fixture or vector added or removed under a README that
+  stays, a fixture that is not JSON, and a `COSIGNERS.md` that is wrong or
+  gone each exit 1 with the failure as its line reads. So does a sentence
+  on the repository's tags that the tags of the temporary repository do not
+  bear out, and a tree with no repository is not held to it. The cases run
+  the script's reading of the tree, its `count` and `release tag` checks
+  and `main()`'s verdict; the self-test and the other checks, which need
+  the published README, are set aside in them. No case reads this
+  repository's README, fixtures or tags, writes outside its temporary
+  directory or reads the network. The repository layout in
+  `CONTRIBUTING.md` gains the module's line, which the module's last case
+  reads. No fixture, script or workflow file changes.
 
 ### Changed
 
