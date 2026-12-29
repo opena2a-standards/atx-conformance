@@ -262,10 +262,18 @@ type fixture struct {
 // (numberOutsideFloat64Range), before the RFC 8785 library reads it: that
 // library reads a number with strconv.ParseFloat, which built with go1.22.0
 // or go1.26.3 reads 1 followed by 1000 zeros and e-650, whose value is
-// 10^350, as 1e+149, and built with go1.27.0 refuses it. issuedAt and
-// expiresAt are decoded as timestamps (timestamp), so one written with a
-// JSON escape, or with a time zone offset hour above 24 or minute above 60,
-// is refused whatever the Go release.
+// 10^350, as 1e+149, and built with go1.27.0 refuses it. trustScore is read
+// from its digits as written too (nearestFloat64), to the value readTrustScore
+// of verifiers/go/verifier/verify.go reads: the typed decode reads a float64
+// with strconv.ParseFloat, and built with go1.22.12 or go1.26.3 it reads 875,
+// 899 zeros, 1 and e-901, whose value is 87.5 and 10^-901 more, as 8.75e-102,
+// so the native bytes held 0.000000 where the reference verifiers compute
+// 87.500000. Built with go1.27.4 it reads that one as 87.5, and 2^1024 -
+// 2^970 - 1 followed by 1000 zeros and e-1000, whose value rounds to the
+// largest float64, as 1.7976931348623158e-201. issuedAt and expiresAt are
+// decoded as timestamps (timestamp), so one written with a JSON escape, or
+// with a time zone offset hour above 24 or minute above 60, is refused
+// whatever the Go release.
 func readFixture(path string) (*fixture, error) {
 	// The path is the operator's own argument; Clean only normalizes it.
 	clean := filepath.Clean(path)
@@ -297,6 +305,14 @@ func readFixture(path string) (*fixture, error) {
 	f := &fixture{members: members, root: filepath.Join(filepath.Dir(clean), "..")}
 	if err := json.Unmarshal(atxRaw, &f.native); err != nil {
 		return nil, fmt.Errorf("%s: atx: %w", path, err)
+	}
+	// The decode above has accepted trustScore as a float64 or refused the
+	// credential; the value is taken from the literal as written. members
+	// holds it under the one name the decode matches (checkMemberCase), and
+	// it is inside the float64 range (numberOutsideDoubleRange). A trustScore
+	// that is null or absent is no number, and keeps the zero value.
+	if literal, ok := members["trustScore"].(json.Number); ok {
+		f.native.TrustScore = nearestFloat64(string(literal))
 	}
 	var written map[string]json.RawMessage
 	if err := json.Unmarshal(atxRaw, &written); err != nil {

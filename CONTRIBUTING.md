@@ -189,6 +189,13 @@ scripts/test_trust_score_long_literal.py
                                  to the signed 87.500000; its MANIFEST.sha256
                                  and conformance.json lines; both reference
                                  verifiers' output on it
+scripts/test_atx_export_trust_score.py
+                                 CI gate: cmd/atx-export's Go tests of the
+                                 trustScore it reads, run with the go command
+                                 on the PATH: the long-literal fixture's two
+                                 native signatures verify, and a table of
+                                 literals reads to the value the Go reference
+                                 verifier reads, or is refused where it refuses
 scripts/test_timestamp_utc_year_range.py
                                  CI gate: both reference verifiers reject a
                                  credential whose issuedAt, expiresAt or
