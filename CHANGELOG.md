@@ -229,6 +229,76 @@ and stability" says they should not.
   `scripts/check_readme_counts.py` requires of each test module the
   workflow's Python unit tests step runs; the module's last case reads that
   line and fails without it. No fixture, script or workflow file changes.
+- `scripts/test_check_readme_counts.py` holds
+  `scripts/check_readme_counts.py` to what a run of it tells a contributor.
+  The script had no test module of its own: its self-test alters the sites
+  of the published README, and `scripts/test_script_options.py` holds its
+  `-h`, `--help` and unknown-argument handling, and nothing held its exit
+  status and its lines on a tree other than this one. Each case of the
+  module's class `Counts` calls `main()` of a copy of the script on a tree
+  built in a temporary directory, and a case that ends without a call fails.
+  The tree is a small `README.md` and the pages read with it, `COSIGNERS.md`,
+  `CHANGELOG.md`, a fixture folder, a JCS vector, a key vector, a workflow,
+  a `go.mod`, the sources and descriptions the script reads beside them,
+  and a git repository of two commits that the tag cases tag. Counts that
+  agree exit 0 with the line that says so. A
+  pass, fail or fixture count the folder does not hold, an implementations
+  row that is short or not a full pass, a layout or sibling-row count that
+  is wrong or left out, a fixture-table row that is missing, repeated or
+  for no fixture, a fixture or vector added or removed under a README that
+  stays, and a `COSIGNERS.md` that is wrong or gone each exit 1 with the
+  failure as its line reads. So does a count of
+  the kit section that the fixtures do not hold, a count under its install
+  line that `fixtures/` or the tree of the pinned commit does not hold, a
+  Scope count of the fixtures that reach signature verification or of the
+  ACCEPT fixtures with Ed25519 signatures only, and each of those sentences
+  or sections left out. So does a criterion (c) claim the registry does not
+  bear out, a trustScore called the algorithm's output, a version-pinning
+  link at no commit, reproduction steps that differ from the generator, and
+  a link that sends readers to a closed issue or leaves out the open
+  tracker. So does a sentence on the repository's tags that the tags of the
+  temporary repository do not bear out, and a tree with no repository is
+  not held to it. Unless it is given `--self-test`, `main()` runs each check
+  the script lists, and the cases hold the exit status and the line of what
+  the checks report: a threshold row no fixture declares, a
+  behavioralProfile note the fixtures do not bear out, a trigger sentence or a workflow that
+  differs from the other, a key source, version label or Go requirement a
+  site leaves out or misstates, a first commit of `@<commit>` the history
+  does not bear out, an `@latest` command under a directory that held a
+  `go.mod`, a first command, a difference by Go release or a running total
+  `CHANGELOG.md` states, a source comment on a commit with no tag, a
+  zero-dependency Python verifier, an RFC 8785 reference implementation, a
+  TBS number that is no integer, a future field called signed, a gate said
+  to run no outside code, a verifier leg a description leaves out, a script
+  called a CI gate that no step runs, a directory, format or test module
+  the layout leaves out, a toolchain minimum below the first command, a
+  `pip install` line without its flag, a name the specification does not
+  use, a version or date in `README.md` and a paragraph of it that is too
+  long, and a file those checks read that is missing. The order in which a
+  run lists its failures is not held. The module names,
+  for a check of the script, one case that lists a failure of it, and one
+  case runs each of those with its check reporting nothing, where it must
+  fail. The script's list of checks is not held to the module's: a check
+  with no case named for it that reports nothing on the tree, a check under
+  another name and the checks in another order fail no case, and one case
+  runs the script's list so changed to show it. A fixture that is not JSON never has `main()` say the counts
+  match: as the script stands, the call ends on a `JSONDecodeError` one of
+  its checks does not catch, with no list of failures, and the case passes
+  on that or on an exit status 1 with the fixture named. The self-test
+  alters the sites of the published README and builds git repositories of
+  its own in the system's temporary directory. The module replaces it in the
+  copy, before any case, by one that runs nothing; no case runs the copy as
+  a program, and a case that gives `subprocess.run` a program other than git
+  fails. Three
+  cases hold what `main()` makes of the self-test's result, one of them
+  under `--self-test`, where `main()` returns before it runs a check. The
+  cases of `Counts` read none of this repository's README, fixtures or tags
+  and none reaches the network; the files they write and the repository git
+  keeps are in that temporary directory. The repository layout in
+  `CONTRIBUTING.md` gains the module's line. The module's last case, of its
+  class `TheLayout`, calls no `main()`: it reads that line from this
+  repository's `CONTRIBUTING.md` and fails without it. No fixture, script
+  or workflow file changes.
 
 ### Changed
 
