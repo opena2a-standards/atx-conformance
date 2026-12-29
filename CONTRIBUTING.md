@@ -150,6 +150,13 @@ scripts/test_conformance_profile.py
                                  leaves: --check on this repository's files,
                                  and each reason it fails for on a tree built
                                  in a temporary directory
+scripts/test_capture_go_verifier.py
+                                 CI gate: capture_go_verifier.py's exit status,
+                                 what it prints and the capture and sidecar it
+                                 leaves, with a stub in place of the Go
+                                 command, and each reason --check fails for,
+                                 each case on a git repository built in a
+                                 temporary directory
 scripts/test_check_wall.py       CI gate: check_wall.py's cases, each on a git
                                  repository built in a temporary directory; the
                                  wall-v1 schema against the members and forms
