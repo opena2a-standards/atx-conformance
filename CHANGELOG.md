@@ -244,12 +244,25 @@ and stability" says they should not.
   is wrong or left out, a fixture-table row that is missing, repeated or
   for no fixture, a fixture or vector added or removed under a README that
   stays, a fixture that is not JSON, and a `COSIGNERS.md` that is wrong or
-  gone each exit 1 with the failure as its line reads. So does a sentence
-  on the repository's tags that the tags of the temporary repository do not
-  bear out, and a tree with no repository is not held to it. The cases run
-  the script's reading of the tree, its `count` and `release tag` checks
-  and `main()`'s verdict; the self-test and the other checks, which need
-  the published README, are set aside in them. No case reads this
+  gone each exit 1 with the failure as its line reads. So does a count of
+  the kit section that the fixtures do not hold, a count under its install
+  line that `fixtures/` or the tree of the pinned commit does not hold, a
+  Scope count of the fixtures that reach signature verification or of the
+  ACCEPT fixtures with Ed25519 signatures only, and each of those sentences
+  or sections left out. So does a criterion (c) claim the registry does not
+  bear out, a trustScore called the algorithm's output, a version-pinning
+  link at no commit, reproduction steps that differ from the generator, and
+  a link that sends readers to a closed issue or leaves out the open
+  tracker. So does a sentence on the repository's tags that the tags of the
+  temporary repository do not bear out, and a tree with no repository is
+  not held to it. The cases run
+  the script's reading of the tree, `main()`'s verdict, and the checks the
+  script names `count`, `signature coverage`, `release tag`, `Ed25519-only
+  count`, `kit fixture count` and `kit install-line fixture counts`. The
+  self-test, which needs the published README, and the script's other
+  checks, which hold claims the small README does not make (among them the
+  dependency lists, the CI triggers and the repository layout), are set
+  aside and have no case in the module. No case reads this
   repository's README, fixtures or tags, writes outside its temporary
   directory or reads the network. The repository layout in
   `CONTRIBUTING.md` gains the module's line, which the module's last case

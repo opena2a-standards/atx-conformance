@@ -7,7 +7,8 @@ No case reads this repository's README.md, its fixtures, its JCS vectors or
 its tags. Each runs on a tree built in a temporary directory: a copy of the
 script under scripts/, so the script reads that tree as its own, a small
 README.md, COSIGNERS.md and CHANGELOG.md, four fixtures, one JCS vector, a
-generator source, and a git repository of one commit that the tag cases tag.
+generator source, and a git repository of two commits that the tag cases tag;
+the first commit holds three of the fixtures, and the kit cases pin it.
 git runs there with the machine's and the user's configuration and every
 GIT_ variable of this process set aside. No case writes outside that
 directory, which the class removes, and none reads the network.
@@ -15,12 +16,30 @@ directory, which the class removes, and none reads the network.
 A case calls the copy's main() and reads the exit status and what it printed.
 Two parts of main() are set aside, and the docstring of Counts says how: the
 self-test, which alters the sites of this repository's published README and
-so needs that text, and each entry of CHECKS but `count` and `release tag`,
-which hold claims a small README does not make (the Scope table, the
-dependency lists, the layout, the kit section). What runs is the script's own
-reading of the tree (load_fixtures(), read_readme(), count_vectors(),
-generator_signing(), repository_tags()), its check() and
-release_tag_failures() over that reading, and main()'s verdict.
+so needs that text, and each entry of CHECKS that RUN does not name. RUN
+names the six that hold a count or a tag sentence of the README to the tree:
+`count`, which is check(), and with the counts holds the criterion (c) claim,
+the trustScore wording, the version-pinning links, the reproduction steps and
+the issue-tracker links; `signature coverage` and `Ed25519-only count`, the
+two counts of the Scope section; `kit fixture count` and `kit install-line
+fixture counts`, the counts of the kit section; and `release tag`. Each
+failure those six report has a case here that holds its exit status and its
+line, but the lines that say a pattern of the script no longer matches a
+sentence it was written for, which no README or tree brings about.
+
+The entries RUN leaves out have no case here. They hold claims the small
+README does not make: a threshold, the behavioralProfile note, the CI
+triggers, the key sources, the version labels, the dependency lists, the
+`@<commit>` and `@latest` commands, CHANGELOG.md's top section, the source
+comments, the JCS pages, the gate's legs, the CI gate labels, the repository
+layout, the toolchain minimums, the pip commands, the specification's name,
+and the versions, dates and paragraph lengths of the front page. The
+script's self-test alters the published site of each.
+
+What runs is the script's own reading of the tree (load_fixtures(),
+read_readme(), count_vectors(), generator_signing(), expected_outcomes(),
+signature_suites(), pinned_fixture_counts(), repository_tags()), the six
+checks over that reading, and main()'s verdict.
 
 scripts/test_script_options.py holds -h, --help and an unknown argument;
 they are not repeated here.
@@ -59,22 +78,55 @@ THIS = "scripts/test_check_readme_counts.py"
 # What the layout's entry for this module must say.
 LAYOUT_SAYS = (SCRIPT, "exit status", "temporary directory")
 # The entries of CHECKS a case runs.
-RUN = ("count", "release tag")
+RUN = ("count", "signature coverage", "release tag", "Ed25519-only count",
+       "kit fixture count", "kit install-line fixture counts")
 
 HEADER = "Counts and claims stated in the README and the files it describes do not match the tree:"
 MATCH = ("README and COSIGNERS counts match the tree: 4 fixtures (each with one "
          "fixture-table row), 1 JCS vectors, all stated as passing;")
 SITE = "README or CHANGELOG.md opening-paragraph sentence on this repository's tags"
 ROW = "README sibling-repositories row for this repo"
+KIT = "## Try your verifier in two minutes"
+KIT_SITE = f"README `{KIT}` sentence"
+SIGNATURE = "README Scope table states 'Signature verification' is covered by"
+GENERATOR_NAME = "scripts/generate-fixtures/main.go"
+REPRODUCING = "README `## Reproducing the fixtures`"
+IMPLEMENTATIONS = "## Implementations that validate against this suite"
+# What each count of the Scope section says of a fixture it cannot place.
+UNPLACED = ("fixtures/beta.json: expected outcome is neither ACCEPT nor a reject "
+            "category placed before or at step 5, so the fixtures that reach "
+            "signature verification cannot be counted")
+UNREAD = ("fixtures/beta.json: no expected object or atx.signatures list, so the "
+          "ACCEPT fixtures that carry Ed25519 signatures only cannot be counted")
+# The three sentences of the kit section, as a failure quotes them.
+CARRIES = "This commit carries 3 of the 4 fixtures on main."
+SENDS = "The kit sends each of the 4 fixtures to your verifier."
+EXITS = "It exits 0 only when all 4 agree."
 
 # The tree: two v1.0 fixtures and two v1.1, one of those with a
 # declaredPurpose, and one JCS vector whose bytes the generator cross-checks.
+# Two fixtures are expected to ACCEPT, one of them with Ed25519 signatures
+# only; beta.json rejects before signature verification, so three reach it.
+ED25519 = {"algorithm": "Ed25519"}
 FIXTURES = {
-    "alpha.json": {"atx": {"agentId": "a"}},
-    "beta.json": {"atx": {"agentId": "b"}},
-    "v1_1-gamma.json": {"atx": {"agentId": "c", "declaredPurpose": "billing"}},
-    "v1_1-delta.json": {"atx": {"agentId": "d"}},
+    "alpha.json": {"atx": {"agentId": "a", "signatures": [ED25519]},
+                   "expected": {"verifyResult": "ACCEPT"}},
+    "beta.json": {"atx": {"agentId": "b", "signatures": [ED25519]},
+                  "expected": {"verifyResult": "REJECT", "rejectCategory": "EXPIRED"}},
+    "v1_1-gamma.json": {"atx": {"agentId": "c", "declaredPurpose": "billing",
+                                "signatures": [ED25519, {"algorithm": "ML-DSA-65"}]},
+                        "expected": {"verifyResult": "ACCEPT"}},
+    "v1_1-delta.json": {"atx": {"agentId": "d", "signatures": [ED25519]},
+                        "expected": {"verifyResult": "REJECT",
+                                     "rejectCategory": "SIGNATURE_INVALID"}},
 }
+# The fixtures of the repository's first commit, which the kit cases pin.
+PINNED_FIXTURES = ("alpha.json", "beta.json", "v1_1-gamma.json")
+# A commit id no repository built here holds: the kit section's install line
+# names it until a case names the first commit, so the count stated for it is
+# held to no tree.
+ABSENT = "f" * 40
+INSTALL = "go install example.invalid/kit/cmd/atx-kit@"
 VECTOR = "jcs-vectors/vectors/one.json"
 CANONICAL_HEX = "7b7d"
 GENERATOR = f"""package main
@@ -98,6 +150,24 @@ verdicts; `shasum -a 256 -c MANIFEST.sha256` checks the bytes.
 ### Trust scoring: 9-factor reference
 
 Each trustScore is an illustrative value.
+
+{KIT}
+
+```
+{INSTALL}{ABSENT}
+```
+
+{CARRIES}
+{SENDS}
+{EXITS}
+
+## Scope
+
+| Item | Covered by |
+|---|---|
+| Signature verification | 3 of 4 fixtures |
+
+The suite is small: 1 of its 2 ACCEPT fixtures carry Ed25519 signatures only.
 
 ## Fixtures
 
@@ -207,8 +277,12 @@ class Counts(unittest.TestCase):
         cls.checks = tuple(entry for entry in cls.script.CHECKS if entry.name in RUN)
         git(cls.root, "init", "-q")
         cls.write_tree()
-        git(cls.root, "add", "--", "README.md", "fixtures")
+        git(cls.root, "add", "--", "README.md",
+            *(f"fixtures/{name}" for name in PINNED_FIXTURES))
         git(cls.root, "commit", "-q", "-m", "suite")
+        cls.pin = git(cls.root, "rev-parse", "HEAD")
+        git(cls.root, "add", "--", "fixtures")
+        git(cls.root, "commit", "-q", "-m", "a fourth fixture")
 
     @classmethod
     def write_tree(cls):
@@ -261,6 +335,22 @@ class Counts(unittest.TestCase):
         self.assertEqual((status, err), (0, ""), out)
         self.assertIn(MATCH, out)
         return out
+
+    def stale(self, holds, reach, only, accept):
+        """The failures of the Scope and kit sections, in the order main()
+        lists them, once fixtures/ holds `holds` fixtures of which `reach`
+        reach signature verification and `accept` are expected to ACCEPT,
+        `only` of those with Ed25519 signatures only, under the README above."""
+        return (
+            f"{SIGNATURE} 3 of 4 fixtures, but {reach} of {holds} reach signature "
+            f"verification (step 5)",
+            f"README states 1 of its 2 ACCEPT fixtures carry Ed25519 signatures only, "
+            f"but {only} of the {accept} fixtures expected to ACCEPT do",
+            *(f"{KIT_SITE} states 4, but fixtures/ holds {holds}; a number there reads "
+              f"as the count of fixtures the kit sends, so state {holds} or no number: "
+              f"{sentence!r}" for sentence in (SENDS, EXITS)),
+            f"{KIT_SITE} states 4 fixtures on main, but fixtures/ holds {holds}; "
+            f"state {holds}: {CARRIES!r}")
 
     def fails(self, *expected):
         """main() exits 1, says no count matches, and lists `expected`, each
@@ -408,7 +498,8 @@ class Counts(unittest.TestCase):
 
     def test_a_fixture_added_without_the_readme(self):
         self.put("fixtures/v1_1-epsilon.json",
-                 json.dumps({"atx": {"declaredPurpose": "audit"}}) + "\n")
+                 json.dumps({"atx": {"declaredPurpose": "audit", "signatures": [ED25519]},
+                             "expected": {"verifyResult": "ACCEPT"}}) + "\n")
         self.fails(
             "COSIGNERS.md claims `4 pass` but fixtures/ holds 5",
             "COSIGNERS.md claims (4 fixtures) but fixtures/ holds 5",
@@ -421,7 +512,8 @@ class Counts(unittest.TestCase):
             f"{ROW} claims 2 v1.1 fixtures but fixtures/ holds 3 named v1_1-*.json",
             f"{ROW} claims 1 declaredPurpose fixtures but 2 v1.1 fixtures carry a "
             f"declaredPurpose member",
-            "README fixture table has no row for fixtures/v1_1-epsilon.json")
+            "README fixture table has no row for fixtures/v1_1-epsilon.json",
+            *self.stale(holds=5, reach=4, only=2, accept=3))
 
     def test_a_fixture_removed_without_the_readme(self):
         (self.root / "fixtures" / "alpha.json").unlink()
@@ -436,22 +528,26 @@ class Counts(unittest.TestCase):
             f"{ROW} claims 4 fixtures but fixtures/ holds 3",
             f"{ROW} claims 2 v1.0 fixtures but fixtures/ holds 1 not named v1_1-*.json",
             "README fixture table has a row for fixtures/alpha.json, "
-            "which is not in fixtures/")
+            "which is not in fixtures/",
+            *self.stale(holds=3, reach=2, only=0, accept=1))
 
     def test_a_fixtures_folder_that_holds_none(self):
         shutil.rmtree(self.root / "fixtures")
-        self.fails("no fixtures found; refusing to pass vacuously")
+        self.fails("no fixtures found; refusing to pass vacuously",
+                   *self.stale(holds=0, reach=0, only=0, accept=0))
 
     def test_a_fixture_that_is_not_json(self):
         # It still counts as a fixture, so the counts hold and its name is
-        # what the run reports.
+        # what the run reports: once as not JSON, and once by each count of
+        # the Scope section, which cannot place a fixture it cannot read.
         self.put("fixtures/beta.json", "{not json\n")
         status, out, err = self.run_main()
         self.assertEqual(status, 1, out + err)
         lines = [line for line in err.split("\n") if line]
         self.assertEqual(lines[0], HEADER)
-        self.assertEqual(len(lines), 2, err)
+        self.assertEqual(len(lines), 4, err)
         self.assertTrue(lines[1].startswith("  - fixtures/beta.json is not valid JSON ("), err)
+        self.assertEqual(lines[2:], [f"  - {UNPLACED}", f"  - {UNREAD}"])
 
     def test_a_vector_added_without_the_readme(self):
         self.put("jcs-vectors/vectors/two.json",
@@ -480,6 +576,291 @@ class Counts(unittest.TestCase):
         (self.root / "COSIGNERS.md").unlink()
         self.fails("COSIGNERS.md is missing; it states the count an external cosigner "
                    "is asked to observe and cannot go unchecked")
+
+    # --- the kit section's fixture counts -------------------------------------
+
+    def test_a_kit_sentence_with_another_fixture_count(self):
+        for old, new, stated, sentence in (
+                ("each of the 4 fixtures to", "each of the 3 fixtures to", 3,
+                 "The kit sends each of the 3 fixtures to your verifier."),
+                ("when all 4 agree", "when all 5 agree", 5,
+                 "It exits 0 only when all 5 agree.")):
+            with self.subTest(new=new):
+                self.readme(old, new)
+                self.fails(f"{KIT_SITE} states {stated}, but fixtures/ holds 4; "
+                           f"a number there reads as the count of fixtures the kit sends, "
+                           f"so state 4 or no number: {sentence!r}")
+
+    def test_a_kit_sentence_that_states_no_count(self):
+        text = README.replace("each of the 4 fixtures to", "each fixture to")
+        self.readme("when all 4 agree", "when every fixture agrees", text)
+        self.passes()
+
+    def test_a_kit_section_without_one_of_its_sentences(self):
+        for sentence, site in ((SENDS, "what the kit sends"), (EXITS, "when the kit exits 0")):
+            with self.subTest(site=site):
+                self.readme(sentence + "\n", "")
+                self.fails(f"no sentence on {site} found in the README `{KIT}` section; "
+                           f"the count it states cannot be held to fixtures/")
+
+    def test_a_readme_with_no_kit_section(self):
+        self.readme(KIT + "\n", "## Try it\n")
+        self.fails(f"no `{KIT}` section found in the README; what it says the kit sends "
+                   f"cannot be held to fixtures/",
+                   f"no `{KIT}` section found in the README; the fixture counts stated "
+                   f"under its install line cannot be held")
+
+    # --- the counts under the kit section's install line ----------------------
+
+    def test_a_count_for_main_the_fixtures_do_not_hold(self):
+        self.readme("of the 4 fixtures on main", "of the 5 fixtures on main")
+        self.fails(f"{KIT_SITE} states 5 fixtures on main, but fixtures/ holds 4; state 4: "
+                   f"'This commit carries 3 of the 5 fixtures on main.'")
+
+    def test_a_kit_section_with_no_count_for_main(self):
+        self.readme("of the 4 fixtures on main", "of the fixtures on main")
+        self.fails(f"no `N fixtures on main` count found in the README `{KIT}` section; "
+                   f"the count of fixtures on main stated under its install line cannot "
+                   f"be held to fixtures/")
+
+    def test_a_kit_section_that_does_not_say_what_the_commit_carries(self):
+        self.readme(CARRIES, "There are 4 fixtures on main.")
+        self.fails(f"no `This commit carries N` sentence found in the README `{KIT}` "
+                   f"section; the count of fixtures stated for the commit its install "
+                   f"line pins cannot be held to that commit")
+
+    def test_what_the_commit_carries_said_under_no_install_line(self):
+        self.readme(f"```\n{INSTALL}{ABSENT}\n```\n\n", "")
+        self.fails(f"{KIT_SITE} says what this commit carries, but no `go install "
+                   f"<path>@<commit>` above it in the section names a commit: {CARRIES!r}")
+
+    def test_a_count_the_pinned_commit_does_not_carry(self):
+        # The first commit holds three of the four fixtures: the count stated
+        # for it is held to its tree, and the count for main to fixtures/.
+        self.assertEqual(self.script.pinned_fixture_counts(self.root, [self.pin]),
+                         {self.pin: len(PINNED_FIXTURES)})
+        self.readme(ABSENT, self.pin)
+        out = self.passes()
+        self.assertIn(f"the README kit section states 4 fixtures on main, and 3 for "
+                      f"{self.pin[:7]}, the commit its install line pins, as that commit's "
+                      f"tree holds", out)
+        self.readme("carries 3 of", "carries 4 of", README.replace(ABSENT, self.pin))
+        self.fails(f"{KIT_SITE} says {self.pin[:7]}, the commit the install line above it "
+                   f"pins, carries 4 fixtures, but that commit's tree holds 3 "
+                   f"fixtures/*.json; state 3: "
+                   f"'This commit carries 4 of the 4 fixtures on main.'")
+
+    def test_a_count_for_a_commit_the_repository_does_not_hold_is_not_held(self):
+        self.assertEqual(self.script.pinned_fixture_counts(self.root, [ABSENT]), {})
+        self.readme("carries 3 of", "carries 2 of")
+        out = self.passes()
+        self.assertIn(f"the README kit section states 4 fixtures on main, and a count for "
+                      f"{ABSENT[:7]}, the commit its install line pins, not held to the "
+                      f"history: that commit could not be read in this checkout", out)
+
+    # --- the Scope section: fixtures that reach signature verification --------
+
+    def test_a_scope_row_with_another_count_of_fixtures(self):
+        for new in ("4 of 4 fixtures", "3 of 5 fixtures", "2 of 4 fixtures"):
+            with self.subTest(new=new):
+                self.readme("3 of 4 fixtures", new)
+                self.fails(f"{SIGNATURE} {new}, but 3 of 4 reach signature verification "
+                           f"(step 5)")
+
+    def test_a_scope_row_that_says_every_fixture(self):
+        self.readme("3 of 4 fixtures", "every fixture")
+        self.fails("README Scope table lists 'Signature verification' as covered by every "
+                   "fixture, but 1 of 4 reject before signature verification (step 5): "
+                   "beta.json; state the count as `3 of 4`")
+
+    def test_a_scope_row_that_claims_no_set_of_fixtures(self):
+        self.readme("3 of 4 fixtures", "the signed fixtures")
+        self.passes()
+
+    def test_a_readme_with_no_scope_section(self):
+        self.readme("## Scope\n", "## What is covered\n")
+        self.fails("no `## Scope` section found in README; its signature-verification row "
+                   "cannot be held to the fixtures")
+
+    def test_a_fixture_whose_expected_outcome_no_step_holds(self):
+        doc = dict(FIXTURES["beta.json"],
+                   expected={"verifyResult": "REJECT", "rejectCategory": "NOT_A_CATEGORY"})
+        self.put("fixtures/beta.json", json.dumps(doc) + "\n")
+        self.fails(UNPLACED)
+
+    def test_the_fixture_that_rejects_early_changes_the_count(self):
+        # beta.json rejecting at step 5 instead: four of four reach it.
+        doc = dict(FIXTURES["beta.json"],
+                   expected={"verifyResult": "REJECT", "rejectCategory": "SIGNATURE_INVALID"})
+        self.put("fixtures/beta.json", json.dumps(doc) + "\n")
+        self.fails(f"{SIGNATURE} 3 of 4 fixtures, but 4 of 4 reach signature verification "
+                   f"(step 5)")
+
+    # --- the Scope section: ACCEPT fixtures with Ed25519 signatures only -------
+
+    def test_an_ed25519_only_count_the_fixtures_do_not_hold(self):
+        for stated in ("2 of its 2", "1 of its 3"):
+            with self.subTest(stated=stated):
+                self.readme("1 of its 2 ACCEPT", f"{stated} ACCEPT")
+                self.fails(f"README states {stated} ACCEPT fixtures carry Ed25519 signatures "
+                           f"only, but 1 of the 2 fixtures expected to ACCEPT do")
+
+    def test_a_second_suite_on_an_accept_fixture_changes_the_count(self):
+        doc = {"atx": {"agentId": "a", "signatures": [ED25519, {"algorithm": "ML-DSA-65"}]},
+               "expected": {"verifyResult": "ACCEPT"}}
+        self.put("fixtures/alpha.json", json.dumps(doc) + "\n")
+        self.fails("README states 1 of its 2 ACCEPT fixtures carry Ed25519 signatures only, "
+                   "but 0 of the 2 fixtures expected to ACCEPT do")
+
+    def test_a_fixture_with_no_signatures_list(self):
+        doc = {"atx": {"agentId": "b"}, "expected": FIXTURES["beta.json"]["expected"]}
+        self.put("fixtures/beta.json", json.dumps(doc) + "\n")
+        self.fails(UNREAD)
+
+    # --- criterion (c) ---------------------------------------------------------
+
+    def test_criterion_c_called_closed_with_no_second_party_cosignature(self):
+        self.put("README.md", README + "\nThis suite closes criterion (c) of the "
+                                       "maturity bar.\n")
+        self.fails('README states "closes criterion (c)" but the COSIGNERS.md registry '
+                   "records no second-party cosignature (self-cosignatures do not count); "
+                   "state it as designed to close criterion (c) once one is recorded")
+        self.put("COSIGNERS.md", COSIGNERS + "| another verifier's maintainers | recorded |\n")
+        self.passes()
+
+    def test_criterion_c_said_to_be_designed_for_states_no_claim(self):
+        self.put("README.md", README + "\nThis suite is designed to close criterion (c) "
+                                       "of the maturity bar.\n")
+        self.passes()
+
+    def test_a_cosigners_file_with_no_registry(self):
+        self.cosigners("## Cosignature registry\n", "## Cosignatures\n")
+        self.fails("COSIGNERS.md has no `## Cosignature registry` table with a Cosigner "
+                   "column; the criterion (c) claim cannot be checked")
+
+    # --- the trustScore wording -------------------------------------------------
+
+    def test_a_trust_score_called_the_output_of_the_algorithm(self):
+        self.readme("is an illustrative value.",
+                    "is an illustrative value, output from the 9-factor algorithm.")
+        self.fails('README states the fixture trustScore is "output from the 9-factor '
+                   'algorithm", but no fixture carries factor inputs that produce it; '
+                   "call it an illustrative value")
+
+    def test_a_trust_section_that_does_not_say_illustrative(self):
+        self.readme("is an illustrative value.", "is a score.")
+        self.fails("README `### Trust scoring: 9-factor reference` does not call the "
+                   "fixture trustScore illustrative; nothing in this suite computes it")
+
+    def test_a_readme_with_no_trust_section(self):
+        self.readme("### Trust scoring: 9-factor reference\n", "### Trust scoring\n")
+        self.fails("no `### Trust scoring: 9-factor reference` section found in README")
+
+    # --- the version-pinning links ----------------------------------------------
+
+    def test_a_version_pinning_link_that_names_no_commit(self):
+        branch = "https://github.com/opena2a-standards/atx-spec/blob/main/core.md"
+        self.readme(f"{PINNED}/core.md", branch)
+        self.fails(f"README Version pinning row 'ATX schema' links {branch} at no commit; "
+                   f"link the document at the commit whose text states the version "
+                   f"(.../blob/<40-hex commit>/<file>)")
+
+    def test_a_version_pinning_table_with_no_link(self):
+        self.readme(f"[core.md]({PINNED}/core.md)", "core.md")
+        self.fails("README `## Version pinning` links no opena2a-standards document; "
+                   "refusing to pass vacuously")
+
+    def test_a_readme_with_no_version_pinning_section(self):
+        self.readme("## Version pinning\n", "## Versions\n")
+        self.fails("no `## Version pinning` section found in README")
+
+    # --- the reproduction steps -------------------------------------------------
+
+    def test_reproduction_steps_that_leave_out_a_signing_form(self):
+        self.readme("`canonicalPayloadV10`", "its payload")
+        self.fails(f"{REPRODUCING} does not name `canonicalPayloadV10`, a canonical "
+                   f"payload {GENERATOR_NAME} signs fixtures over")
+
+    def test_reproduction_steps_that_name_a_form_the_generator_does_not_define(self):
+        self.readme("`canonicalPayloadV10`", "`canonicalPayloadV10` or `canonicalPayloadV99`")
+        self.fails(f"{REPRODUCING} names `canonicalPayloadV99`, which {GENERATOR_NAME} "
+                   f"does not define")
+
+    def test_reproduction_steps_that_leave_out_the_cross_checked_vector(self):
+        self.readme(f"equal those of {VECTOR}.", "equal those of a vector.")
+        self.fails(f"{REPRODUCING} does not name {VECTOR}, a vector {GENERATOR_NAME} "
+                   f"cross-checks its v1.1 bytes against")
+
+    def test_reproduction_steps_that_name_a_vector_the_generator_does_not_check(self):
+        other = "jcs-vectors/vectors/zero.json"
+        self.readme(f"equal those of {VECTOR}.", f"equal those of {VECTOR} and {other}.")
+        self.fails(f"{REPRODUCING} names {other}, which {GENERATOR_NAME} does not "
+                   f"cross-check against")
+
+    def test_a_readme_with_no_reproduction_section(self):
+        self.readme("## Reproducing the fixtures\n", "## Regenerating\n")
+        self.fails("no `## Reproducing the fixtures` section found in README")
+
+    def test_a_generator_constant_that_is_no_vectors_bytes(self):
+        self.put(GENERATOR_NAME, GENERATOR.replace(CANONICAL_HEX, "5b5d"))
+        self.fails(f"{GENERATOR_NAME} constant jcsOneCanonicalHex equals the "
+                   f"expected.canonicalHex of no jcs-vectors/vectors/*.json",
+                   f"{REPRODUCING} names {VECTOR}, which {GENERATOR_NAME} does not "
+                   f"cross-check against")
+
+    def test_a_generator_with_no_signing_form(self):
+        self.put(GENERATOR_NAME, GENERATOR.replace("func canonicalPayloadV10", "func payload"))
+        self.fails(f"{GENERATOR_NAME} defines no canonicalPayload* function; refusing to "
+                   f"pass vacuously",
+                   f"{REPRODUCING} names `canonicalPayloadV10`, which {GENERATOR_NAME} "
+                   f"does not define")
+
+    def test_a_generator_that_is_not_there(self):
+        (self.root / GENERATOR_NAME).unlink()
+        status, out, err = self.run_main()
+        self.assertEqual(status, 1, out + err)
+        lines = [line for line in err.split("\n") if line]
+        self.assertEqual(lines[0], HEADER)
+        self.assertEqual(len(lines), 4, err)
+        self.assertTrue(lines[1].startswith(f"  - {GENERATOR_NAME} cannot be read ("), err)
+        self.assertEqual(lines[2:], [
+            f"  - {REPRODUCING} names `canonicalPayloadV10`, which {GENERATOR_NAME} "
+            f"does not define",
+            f"  - {REPRODUCING} names {VECTOR}, which {GENERATOR_NAME} does not "
+            f"cross-check against"])
+
+    # --- the issue-tracker links ------------------------------------------------
+
+    def test_an_implementations_section_that_does_not_link_the_tracker(self):
+        self.readme(f"Report another at {TRACKER}.", "Report another by mail.")
+        self.fails(f"README `{IMPLEMENTATIONS}` does not link this repository's issue "
+                   f"tracker ({TRACKER}), the open place to report a second-party "
+                   f"implementation or arrange a cosignature")
+
+    def test_a_readme_with_no_implementations_section(self):
+        self.readme(IMPLEMENTATIONS + "\n", "## Implementations\n")
+        self.fails(f"no `{IMPLEMENTATIONS}` section found in README")
+
+    def test_readers_sent_to_a_closed_issue(self):
+        closed = "[a2aproject/A2A#1876](https://github.com/a2aproject/A2A/issues/1876)"
+        for said in ("tracked", "coordinated"):
+            with self.subTest(said=said):
+                self.put("README.md", README + f"\nImplementations are {said} on {closed}.\n")
+                self.fails(f"README.md sends readers to a2aproject/A2A#1876, which is "
+                           f'closed (the sentence says "{said}"); point them to this '
+                           f"repository's issue tracker ({TRACKER}) instead")
+
+    def test_a_closed_issue_cited_without_saying_it_is_closed(self):
+        for name, text in (("README.md", README), ("COSIGNERS.md", COSIGNERS)):
+            with self.subTest(name=name):
+                self.put(name, text + "\nCriterion (c) was stated on a2aproject/A2A#1885.\n")
+                self.fails(f"{name} cites a2aproject/A2A#1885 without saying it is closed; "
+                           f"write `(closed ...)` right after it so no reader takes it for "
+                           f"a live tracking location")
+                self.put(name, text + "\nCriterion (c) was stated on a2aproject/A2A#1885 "
+                                      "(closed as not planned).\n")
+                self.passes()
+                self.write_tree()
 
     # --- the repository's tags ------------------------------------------------
 
@@ -516,6 +897,16 @@ class Counts(unittest.TestCase):
         self.fails(f"{SITE} says the repository has no tag, but it carries the tag "
                    f"kit-2026-11-14 and no version tag; say it has no Go version tag: "
                    f"'This repository has no release tag.'")
+
+    def test_a_pseudo_version_given_to_a_commit_with_no_tag(self):
+        sentence = "A commit that has no tag resolves to a pseudo-version."
+        self.put("README.md", README + "\n" + sentence + "\n")
+        self.passes()
+        git(self.root, "tag", "kit-2026-11-14")
+        self.fails(f"{SITE} gives a pseudo-version to a commit with no tag, but the "
+                   f"repository carries the tag kit-2026-11-14 and no version tag, and "
+                   f"`go list -m` resolves a commit whose only tag names no version to a "
+                   f"pseudo-version too; say the commit has no Go version tag: {sentence!r}")
 
     def test_latest_said_to_resolve_to_a_tag_while_there_is_none(self):
         sentence = "`@latest` resolves to the highest release tag of this repository."
