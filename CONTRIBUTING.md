@@ -33,6 +33,10 @@ fixtures.go                      the module's root package: fixtures/*.json as a
                                  walks when run with no argument
 answerkey.go                     conformance.json and MANIFEST.sha256 embedded in
                                  the root package, for the interop kit
+fixtures_test.go, answerkey_test.go
+                                 the root package's tests: the embedded fixtures
+                                 against fixtures/*.json on disk, and the embedded
+                                 answer key against the embedded fixtures
 cmd/atx-verify/                  the Go verifier's published entry point,
                                  go run <module>/cmd/atx-verify@latest; with
                                  --verifier or --verifier-url, the interop kit
