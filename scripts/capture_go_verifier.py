@@ -409,8 +409,8 @@ def inputs(root: Path, start: Start) -> list[str]:
     """The paths the command reads, relative to the repository root. For
     `go run <import path>@<version>`: the package directory, the directory
     of each package of the module below its root that the package imports
-    (module_imports()), go.mod and go.sum, the Go files at the module root
-    (the package the verifier imports) and each directory those files embed.
+    (module_imports()), go.mod and go.sum, the non-test Go files at the module
+    root (the package the verifier imports) and each path those files embed.
     For any other command: the working directory. Then each command argument
     naming a path inside the repository."""
     workdir = (root / start.working_directory).resolve()
@@ -423,6 +423,8 @@ def inputs(root: Path, start: Start) -> list[str]:
             found += [(root / d).resolve() for d in module_imports(root, start.package, module)]
         found += [p.resolve() for p in (root / "go.mod", root / "go.sum") if p.is_file()]
         for go_file in sorted(root.glob("*.go")):
+            if go_file.name.endswith("_test.go"):
+                continue
             found.append(go_file.resolve())
             for patterns in EMBED.findall(go_file.read_text(encoding="utf-8")):
                 for pattern in shlex.split(patterns):
@@ -928,7 +930,7 @@ def _cases(start: Start) -> list[Case]:
          lambda: START.fullmatch("cd verifiers/go && go run . ../../fixtures")
          .group("dir", "cmd") == ("verifiers/go", "go run . ../../fixtures")),
         ("inputs() lists the package, the packages of this module it imports, go.mod, go.sum, "
-         "the module root's Go files and what they embed",
+         "the module root's non-test Go files and what they embed",
          lambda: inputs(REPO_ROOT, start)
          == ["cmd/atx-verify", "interop", "verifiers/go/verifier", "go.mod", "go.sum",
              "answerkey.go", "conformance.json", "MANIFEST.sha256", "fixtures.go", "fixtures"]),

@@ -299,6 +299,17 @@ and stability" says they should not.
   class `TheLayout`, calls no `main()`: it reads that line from this
   repository's `CONTRIBUTING.md` and fails without it. No fixture, script
   or workflow file changes.
+- `fixtures_test.go` and `answerkey_test.go` test the module's root package,
+  which had no test file of its own. `Fixtures` holds each
+  `fixtures/*.json` file on disk, byte for byte, and no other file.
+  `AnswerKey` parses and has exactly one entry for each file in `Fixtures`
+  and none for a file it lacks, and each entry expects `ACCEPT` or
+  `REJECT[<category>]`. The list of fixtures is read from the folder, so
+  adding a fixture needs no change to the tests.
+  `scripts/capture_go_verifier.py` no longer counts a `_test.go` file at the
+  module root among the paths `README.md`'s first command reads, since
+  `go run` compiles none; `scripts/test_capture_go_verifier.py` holds that.
+  No fixture, answer key or workflow file changes.
 
 ### Changed
 

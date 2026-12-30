@@ -91,6 +91,7 @@ GO_FILES = {
     "go.mod": f"module {MODULE}\n\ngo 1.22\n",
     "go.sum": "example.com/dep v1.0.0 h1:test\n",
     "data.go": 'package m\n\nimport "embed"\n\n//go:embed fixtures profile.json\nvar FS embed.FS\n',
+    "data_test.go": 'package m\n\nimport _ "embed"\n\n//go:embed notes.txt\nvar notes string\n',
     "profile.json": "{}\n",
     "fixtures/alpha.json": "{}\n",
     "cmd/tool/main.go": ('package main\n\nimport (\n\t"fmt"\n\n'
@@ -777,7 +778,8 @@ class CheckTheCapture(TreeCase):
                 self.assertEqual(cgv.check(self.root), [])
 
     def test_a_change_to_a_file_the_command_does_not_read_passes(self):
-        self.put({"notes.txt": "changed\n", "cmd/tool/main_test.go": "package main\n",
+        self.put({"notes.txt": "changed\n", "data_test.go": "package m\n",
+                  "cmd/tool/main_test.go": "package main\n",
                   "onlytests/t.go": "package onlytests\n\n// changed\n"})
         failures = cgv.check(self.root)
         # The test file is under cmd/tool, a directory the command reads.
