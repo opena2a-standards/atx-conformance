@@ -313,6 +313,11 @@ and stability" says they should not.
 
 ### Changed
 
+- `README.md` says the bounty is closed. The section `## Bounty` keeps its
+  heading, so links to it still work, and is one paragraph in place of the
+  offer and its rules. `scripts/check_readme_counts.py` fails a `README.md`
+  that offers a donation or an amount, or whose bounty section is missing or
+  more than one paragraph. No fixture, verifier or workflow file changes.
 - This file's opening paragraph, `docs/running-the-verifiers.md` and
   `docs/versioning.md` say the repository carries `v0.1.0`, its first Go
   version tag, on commit `da800d0`, where they said it has no Go version

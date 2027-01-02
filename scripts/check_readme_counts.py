@@ -427,6 +427,10 @@ moved to the pages it links, its longest paragraph was 47 words at d8887e6;
 at 5f260e1 four were over 60 words, the longest 83, and no check read their
 length.
 
+It also holds README.md, read alone, to saying the bounty is closed: no line
+offers a donation or an amount (BOUNTY_OFFER), and the section `## Bounty`,
+up to the next `## ` heading, is one paragraph.
+
 Exit 0 when the self-test passes, every stated count matches the tree, the
 byte check is named, the Scope table claims no threshold that no fixture
 declares, each signature-verification Scope row that claims a set of fixtures
@@ -462,6 +466,7 @@ line with each top-level directory holding tracked files (where git can list
 them) and with each test module the workflow runs, and names the format of
 each schemas/*.schema.json file, README.md states no
 version or date, holds no paragraph over 69 words and at most one over 60,
+offers no donation, holds one paragraph under `## Bounty`,
 and states each toolchain minimum above its first command,
 every fenced `pip install` command passes --disable-pip-version-check, each
 `Agent Trust <word>` name in the README text is one core.md uses, each
@@ -3499,6 +3504,41 @@ def paragraph_failures(front_page):
     return failures
 
 
+# The bounty ran in November 2026 and is closed. README.md keeps the heading,
+# so that links to `#bounty` land on the paragraph that says so, and no line
+# of README.md offers a donation or states the amount it was capped at.
+BOUNTY_SECTION = "## Bounty"
+BOUNTY_OFFER = re.compile(r"donat|\$?1,500", re.IGNORECASE)
+
+
+def bounty_failures(front_page):
+    """One failure per line of README.md, read alone, that BOUNTY_OFFER
+    matches, and one when BOUNTY_SECTION, up to the next `## ` heading, is
+    missing or is not one paragraph: a list, a table, a fenced block, a
+    heading below it or a second paragraph fails it."""
+    lines = (front_page or "").splitlines()
+    failures = [
+        f"README.md:{number} holds {found.group(0)!r}; the bounty is closed, so "
+        f"README.md offers no donation and no amount"
+        for number, line in enumerate(lines, 1)
+        for found in [BOUNTY_OFFER.search(line)] if found]
+    if BOUNTY_SECTION not in lines:
+        return failures + [f"README.md has no `{BOUNTY_SECTION}` section; links to "
+                           f"`#bounty` need the paragraph that says it is closed"]
+    body = []
+    for line in lines[lines.index(BOUNTY_SECTION) + 1:]:
+        if line.startswith("## "):
+            break
+        body.append(line)
+    blocks = re.split(r"\n\s*\n", "\n".join(body).strip())
+    if len(blocks) != 1 or not blocks[0] or any(
+            PARAGRAPH_BREAK.match(line) or PARAGRAPH_ITEM.match(line)
+            or PARAGRAPH_FENCE.match(line) for line in blocks[0].splitlines()):
+        failures.append(f"README.md section `{BOUNTY_SECTION}` is not one paragraph; "
+                        f"it says the bounty is closed and holds no list or rules")
+    return failures
+
+
 # README.md opened with `go run <module>/cmd/atx-verify@latest` and said
 # nothing above it about the toolchain the command needs, so on a machine
 # without Go the first thing a reader saw was the shell reporting that `go`
@@ -6491,6 +6531,37 @@ def _paragraph_cases(front_page):
     return cases
 
 
+def _bounty_cases(front_page):
+    """Put text under README.md's `## Bounty` heading, above its paragraph: a
+    line offering a donation, one stating the amount, a second paragraph, a
+    list item and a heading below it must each fail the gate, and so must
+    README.md without the heading. A line more of the paragraph must not."""
+    baseline = set(bounty_failures(front_page))
+    heading = BOUNTY_SECTION + "\n\n"
+    shape = f"`{BOUNTY_SECTION}` is not one paragraph"
+    cases = []
+    for label, text, want in (
+            ("README.md offering a donation", heading + "A donation is offered.\n",
+             "holds 'donat'"),
+            ("README.md stating the bounty's cap", heading + "Up to $1,500.\n",
+             "holds '$1,500'"),
+            ("README.md with a second bounty paragraph", heading + "It ran.\n\n", shape),
+            ("README.md with a bounty list item", heading + "- It ran.\n", shape),
+            ("README.md with bounty rules", heading + "### Rules\n", shape),
+            ("README.md with no bounty section", "", f"has no `{BOUNTY_SECTION}` section"),
+            ("README.md with one more line of the bounty paragraph",
+             heading + "It ran.\n", None)):
+        if heading not in front_page:
+            cases.append((False, label, f"README.md holds no {heading!r} to alter"))
+            continue
+        new = [f for f in bounty_failures(front_page.replace(heading, text, 1))
+               if f not in baseline]
+        wanted = "no failure" if want is None else f"a failure containing {want!r}"
+        cases.append((any(want in f for f in new) if want else not new, label,
+                      f"expected {wanted}, got {new}"))
+    return cases
+
+
 def _prerequisite_cases(tree):
     """README.md with each paragraph above its first command that states a
     toolchain minimum removed, the opening it published, adds a failure
@@ -7175,6 +7246,11 @@ def _wire_paragraph(tree):
             {"front_page": tree.front_page.rstrip("\n") + "\n\n" + RETRACTED_PARAGRAPH})
 
 
+def _wire_bounty(tree):
+    return ("README.md:1 holds 'donat'",
+            {"front_page": "A donation is offered.\n" + tree.front_page})
+
+
 def _wire_prerequisite(tree):
     return ("does not state `Go 9.9 or later`",
             {"readme": (tree.readme or "") + "\n- Go 9.9 or later\n"})
@@ -7295,6 +7371,8 @@ CHECKS = (
           _wire_front_page),
     Check("README.md paragraph length", lambda t: paragraph_failures(t.front_page),
           _wire_paragraph),
+    Check("README.md closed bounty", lambda t: bounty_failures(t.front_page),
+          _wire_bounty),
 )
 
 
@@ -7672,6 +7750,7 @@ def self_test(tree, verbose):
     cases.extend(_tbs_number_cases(tree.tbs_sites, tree.tbs_canonical))
     cases.extend(_front_page_cases(tree.front_page))
     cases.extend(_paragraph_cases(tree.front_page))
+    cases.extend(_bounty_cases(tree.front_page))
     cases.extend(_prerequisite_cases(tree))
     cases.extend(_pip_notice_cases(tree))
     cases.extend(_spec_name_cases(tree))
@@ -7879,6 +7958,8 @@ def main():
           f"README.md states no version or date; "
           f"README.md holds no paragraph over {PARAGRAPH_MAX_WORDS} words and at "
           f"most {PARAGRAPHS_OVER} over {PARAGRAPH_WORDS}; "
+          f"README.md offers no donation and its section `{BOUNTY_SECTION}` is one "
+          f"paragraph; "
           f"README.md states {' and '.join(toolchain_minimums(tree.readme))} above "
           f"its first command; each {PIP_SITE} in the README and COSIGNERS.md "
           f"passes {PIP_VERSION_CHECK}; each `Agent Trust <word>` name in the "

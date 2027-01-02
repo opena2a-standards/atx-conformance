@@ -121,6 +121,7 @@ CASES = {
     "kit install-line fixture counts": "test_a_count_for_main_the_fixtures_do_not_hold",
     "README.md version or date": "test_a_version_or_a_date_in_readme_md",
     "README.md paragraph length": "test_two_paragraphs_over_sixty_words",
+    "README.md closed bounty": "test_a_readme_that_offers_the_bounty",
 }
 
 HEADER = "Counts and claims stated in the README and the files it describes do not match the tree:"
@@ -212,6 +213,8 @@ TRIGGERS = "on every pull request and every push to `main`"
 GATE_SENTENCE = ("The gate in jcs-vectors/ holds the Go and Python canonicalizers, "
                  "verifiers/go and verifiers/python to the same bytes.")
 
+BOUNTY = "## Bounty\n\nThe bounty ran in November and is closed."
+
 README = f"""# A small suite
 
 Fixtures for the Agent Trust Exchange credential, ATX v1.0 and v1.1.
@@ -221,6 +224,8 @@ It needs Go 1.22 or later and Python 3.9 or later.
 ```
 {FIRST_COMMAND}
 ```
+
+{BOUNTY}
 
 ## Continuous verification
 
@@ -1977,6 +1982,18 @@ class Counts(unittest.TestCase):
     def test_a_long_paragraph_in_a_page_is_not_held(self):
         self.add(VERSIONING, "\n" + words(90))
         self.passes()
+
+    # --- the bounty section of README.md ---------------------------------------------------
+
+    def test_a_readme_that_offers_the_bounty(self):
+        line = README.splitlines().index("## Bounty") + 1
+        self.readme(BOUNTY, "## Bounty\n\n- donated to a project\n- up to $1,500\n\n"
+                            "### Rules\n\n1. One cause, one bug.")
+        offers = "; the bounty is closed, so README.md offers no donation and no amount"
+        self.fails(f"README.md:{line + 2} holds 'donat'{offers}",
+                   f"README.md:{line + 3} holds '$1,500'{offers}",
+                   "README.md section `## Bounty` is not one paragraph; it says the "
+                   "bounty is closed and holds no list or rules")
 
     # --- main()'s verdict ------------------------------------------------------------------
 
